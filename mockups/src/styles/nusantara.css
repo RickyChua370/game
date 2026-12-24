@@ -1,0 +1,113 @@
+.s-nu {
+  --teal: #0e4d5c; --teal-d: #0a3a46; --gold: #c9a227; --terra: #b5452f; --padi: #6f8f3e; --cream: #f6f1e7; --ink: #1d3a40; --muted: #6a7c7a;
+  background: var(--teal); color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif;
+  display: grid; grid-template-rows: 66px 14px 1fr 14px 64px;
+}
+.s-nu .nu-bg { position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 2L26 14L14 26L2 14Z' fill='none' stroke='%23c9a227' stroke-opacity='.13' stroke-width='.8'/%3E%3Cpath d='M14 10L18 14L14 18L10 14Z' fill='%23c9a227' fill-opacity='.12'/%3E%3C/svg%3E"); pointer-events: none; }
+.s-nu .band { display: block; position: relative; z-index: 1; }
+
+.s-nu .nu-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 22px; padding: 0 20px; color: var(--cream); background: var(--teal-d); }
+.s-nu .nu-party { display: flex; align-items: center; gap: 10px; min-width: 290px; }
+.s-nu .nu-ph { font: 800 12px 'Plus Jakarta Sans'; fill: #fff; }
+.s-nu .nu-party b { display: block; font-size: 17px; font-weight: 800; }
+.s-nu .nu-party small { font-size: 11.5px; color: #c9d8d6; }
+.s-nu .nu-res { display: flex; gap: 20px; flex: 1; justify-content: center; align-items: center; }
+.s-nu .nu-r { display: flex; align-items: center; gap: 8px; }
+.s-nu .nu-r-ic { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--gold); color: var(--gold); display: grid; place-items: center; }
+.s-nu .nu-r small { display: block; font-size: 10px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.6px; }
+.s-nu .nu-r small em { font-style: normal; font-weight: 500; color: #8fb0ad; text-transform: none; letter-spacing: 0; }
+.s-nu .nu-r b { font-size: 16px; font-weight: 800; }
+.s-nu .nu-r span { font-size: 11px; color: #a9c1be; }
+.s-nu .nu-r i { display: block; width: 130px; height: 3px; background: #ffffff1f; border-radius: 2px; margin-top: 3px; }
+.s-nu .nu-r i b { display: block; height: 100%; background: var(--gold); border-radius: 2px; }
+.s-nu .nu-collect { display: flex; align-items: center; gap: 6px; background: var(--gold); color: var(--teal-d); border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 12.5px; }
+.s-nu .nu-date { text-align: right; }
+.s-nu .nu-date b { display: block; font-weight: 700; font-size: 14px; }
+.s-nu .nu-date small { font-size: 11.5px; color: var(--gold); }
+
+.s-nu .nu-main { position: relative; z-index: 1; display: grid; grid-template-columns: 290px 1fr 330px; gap: 14px; padding: 12px 16px; min-height: 0; }
+.s-nu .nu-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; }
+.s-nu .nu-card { position: relative; background: var(--cream); border-radius: 4px; padding: 12px 14px; outline: 1.5px solid var(--gold); outline-offset: -5px; }
+.s-nu .nu-card::before, .s-nu .nu-card::after { content: ''; position: absolute; width: 12px; height: 12px; background: var(--gold); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.s-nu .nu-card::before { top: -2px; left: -2px; } .s-nu .nu-card::after { bottom: -2px; right: -2px; }
+.s-nu .nu-card h3 { font-size: 15px; font-weight: 800; margin-bottom: 8px; display: flex; align-items: baseline; gap: 6px; }
+.s-nu .nu-card h3 small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.s-nu .nu-m { margin-bottom: 7px; }
+.s-nu .nu-m > div { display: flex; justify-content: space-between; align-items: center; }
+.s-nu .nu-m span { font-size: 13px; font-weight: 700; }
+.s-nu .nu-m span small { font-size: 10.5px; font-weight: 500; color: var(--muted); margin-left: 5px; }
+.s-nu .nu-m > div > b { font-size: 15px; font-weight: 800; }
+.s-nu .nu-m i { position: relative; display: block; height: 7px; background: #1d3a4014; border-radius: 4px; margin-top: 3px; }
+.s-nu .nu-m i b { display: block; height: 100%; background: var(--padi); border-radius: 4px; }
+.s-nu .nu-m.warn i b { background: var(--gold); }
+.s-nu .nu-m i em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--terra); }
+.s-nu .nu-locked { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10.5px; color: var(--muted); margin-top: 6px; }
+.s-nu .nu-locked span { display: flex; align-items: center; gap: 3px; }
+.s-nu .nu-card.ppk { background: #f8e9e1; outline-color: var(--terra); }
+.s-nu .nu-card.ppk::before, .s-nu .nu-card.ppk::after { background: var(--terra); }
+.s-nu .nu-card.ppk h3 { color: var(--terra); }
+.s-nu .nu-card.ppk h3 b { margin-left: auto; font-size: 19px; }
+.s-nu .nu-card.ppk p { font-size: 12.5px; line-height: 1.45; }
+.s-nu .nu-card.ppk em { display: block; font-size: 11.5px; color: var(--muted); }
+.s-nu .nu-card.ppk button { margin-top: 8px; width: 100%; background: var(--terra); color: #fff; border: 0; border-radius: 999px; padding: 7px; font-weight: 700; font-size: 12px; }
+.s-nu .nu-q { padding: 5px 0; border-top: 1px solid #c9a22740; }
+.s-nu .nu-q:first-of-type { border-top: 0; }
+.s-nu .nu-q small { font-size: 9.5px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.8px; }
+.s-nu .nu-q > div { display: flex; justify-content: space-between; font-size: 13px; }
+.s-nu .nu-q em { font-style: normal; font-size: 11px; color: var(--muted); }
+.s-nu .nu-q i { display: block; height: 4px; background: #1d3a4014; border-radius: 2px; margin-top: 4px; }
+.s-nu .nu-q i b { display: block; height: 100%; background: var(--padi); border-radius: 2px; }
+
+.s-nu .nu-map { position: relative; min-height: 0; background: #0b4552; border: 1px solid #c9a22766; border-radius: 6px; overflow: hidden; }
+.s-nu .map { width: 100%; height: 100%; }
+.s-nu .nu-overlays { position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 2; display: flex; gap: 4px; background: var(--teal-d); border: 1px solid var(--gold); border-radius: 999px; padding: 4px; }
+.s-nu .nu-overlays button { white-space: nowrap; border: 0; background: none; color: #c9d8d6; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.s-nu .nu-overlays button.on { background: var(--gold); color: var(--teal-d); }
+.s-nu .nu-crumb { position: absolute; left: 12px; bottom: 10px; z-index: 2; color: #c9d8d6; font-size: 12.5px; }
+.s-nu .nu-crumb b { color: var(--cream); } .s-nu .nu-crumb span { color: var(--gold); margin: 0 3px; }
+.s-nu .nb { fill: #135a6a; stroke: #2a7484; stroke-width: 1; }
+.s-nu .nb-label { font: 700 14px 'Plus Jakarta Sans'; fill: #4f8d98; letter-spacing: 4px; text-anchor: middle; text-transform: uppercase; }
+.s-nu .land-shadow { fill: #062c35; opacity: 0.55; }
+.s-nu .contour { fill: none; stroke: #8a7a4f; stroke-width: 0.7; opacity: 0.45; }
+.s-nu .district { fill: none; stroke: var(--gold); stroke-width: 1.2; }
+.s-nu .outline { fill: none; stroke: var(--gold); stroke-width: 3; }
+.s-nu .river { fill: none; stroke: #3b8ea0; stroke-width: 1.8; }
+.s-nu .road { fill: none; stroke: #ffffffb3; stroke-width: 1.4; }
+.s-nu .rail { fill: none; stroke: var(--teal); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.s-nu .rail.future { stroke: var(--gold); stroke-width: 2.2; stroke-dasharray: 7 4; }
+.s-nu .d-label text { font: 800 14px 'Plus Jakarta Sans'; fill: var(--ink); paint-order: stroke; stroke: #f6f1e7cc; stroke-width: 3.5px; }
+.s-nu .d-label .pct { font-weight: 600; font-size: 11.5px; fill: #8a2c1f; }
+.s-nu .town path { fill: var(--teal); stroke: #fff; stroke-width: 1; }
+.s-nu .ppk circle { fill: #b5452f22; stroke: var(--terra); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; }
+.s-nu .ppk text { font: 800 12px 'Plus Jakarta Sans'; fill: var(--terra); paint-order: stroke; stroke: #f6f1e7; stroke-width: 3px; }
+.s-nu .medal path { fill: var(--gold); }
+.s-nu .medal circle { fill: var(--teal); stroke: #f6f1e7; stroke-width: 1.2; }
+.s-nu .medal { color: #f6f1e7; }
+.s-nu .medal.federal circle { fill: #3e6f78; }
+.s-nu .medal.building path { fill: var(--terra); }
+.s-nu .prob circle { fill: var(--terra); stroke: #fff; stroke-width: 1.5; }
+.s-nu .prob text { font: 800 11px 'Plus Jakarta Sans'; fill: #fff; }
+
+.s-nu .nu-event { background: var(--cream); border-radius: 4px; overflow: hidden; outline: 1.5px solid var(--gold); outline-offset: -5px; padding-bottom: 14px; }
+.s-nu .nu-ev-head { background: var(--terra); color: #fff; }
+.s-nu .nu-ev-head .band { opacity: 0.9; }
+.s-nu .nu-ev-title { padding: 8px 16px 12px; }
+.s-nu .nu-ev-title span { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #ffd9c9; }
+.s-nu .nu-ev-title h2 { font-size: 21px; font-weight: 800; line-height: 1.2; margin-top: 4px; }
+.s-nu .nu-event p { font-size: 13px; line-height: 1.55; margin: 12px 16px 0; }
+.s-nu .nu-choices { display: flex; flex-direction: column; gap: 7px; margin: 12px 14px 0; }
+.s-nu .nu-choices button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; background: #fff; border: 1.5px solid #d8c9a0; border-radius: 999px; padding: 9px 14px; font-size: 13px; font-weight: 700; }
+.s-nu .nu-choices button:hover { border-color: var(--teal); background: #eef5f3; }
+.s-nu .nu-choices em { font-style: normal; font-size: 12px; font-weight: 800; color: var(--terra); white-space: nowrap; }
+.s-nu .nu-dyk { margin: 12px 14px 0; font-size: 12px; line-height: 1.5; background: #e8efe0; border-left: 3px solid var(--padi); padding: 8px 10px; }
+.s-nu .nu-dyk b { color: var(--padi); }
+
+.s-nu .nu-dock { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; gap: 10px; background: var(--teal-d); }
+.s-nu .nu-dock button { position: relative; display: flex; align-items: center; gap: 9px; background: none; border: 1px solid #c9a22766; border-radius: 999px; padding: 6px 16px 6px 6px; color: var(--cream); }
+.s-nu .nu-dock button:hover { border-color: var(--gold); background: #c9a2271a; }
+.s-nu .nu-dock button.locked { opacity: 0.5; }
+.s-nu .nu-dk-ic { width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--teal-d); display: grid; place-items: center; }
+.s-nu .nu-dock span { display: flex; flex-direction: column; text-align: left; }
+.s-nu .nu-dock b { font-size: 13.5px; font-weight: 800; }
+.s-nu .nu-dock small { font-size: 10.5px; color: #a9c1be; }
+.s-nu .nu-dock em { position: absolute; top: -5px; right: -5px; background: var(--terra); color: #fff; font-style: normal; font-size: 10.5px; font-weight: 800; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; }

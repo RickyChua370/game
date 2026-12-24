@@ -1,0 +1,136 @@
+.s-plan {
+  --paper: #f3ede1; --paper-2: #ebe3d2; --ink: #1f2a36; --muted: #6f6556; --rule: #cfc3ab;
+  --terra: #c46a3a; --sage: #8a9a5b; --blue: #3d6f8e; --party: #d64533;
+  background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif;
+  display: grid; grid-template-rows: 70px 1fr 62px;
+}
+.s-plan .paper-grain { position: absolute; inset: 0; pointer-events: none; z-index: 40; mix-blend-mode: multiply; }
+
+.s-plan .plan-top { display: flex; align-items: center; gap: 28px; padding: 0 22px; border-bottom: 1.5px solid var(--ink); position: relative; }
+.s-plan .plan-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 3px; border-bottom: 0.5px solid var(--ink); }
+.s-plan .plan-title { min-width: 300px; }
+.s-plan .plan-title h1 { font: 600 25px/1.1 'Fraunces', serif; letter-spacing: -0.3px; }
+.s-plan .plan-title div { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.s-plan .ledger { display: flex; flex: 1; justify-content: center; margin: 0; }
+.s-plan .ledger div { padding: 0 18px; border-left: 1px solid var(--rule); }
+.s-plan .ledger div:first-child { border-left: 0; }
+.s-plan .ledger dt { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; }
+.s-plan .ledger dd { margin: 2px 0 0; font: 600 19px 'Fraunces', serif; font-variant-numeric: tabular-nums; }
+.s-plan .ledger small { font: 400 11px 'Inter', sans-serif; color: var(--muted); }
+.s-plan .ledger .collect dd { color: var(--terra); }
+.s-plan .plan-date { text-align: right; }
+.s-plan .plan-date b { display: block; font: 600 15px 'Fraunces', serif; }
+.s-plan .plan-date span { font-size: 11.5px; color: var(--muted); }
+
+.s-plan .plan-main { display: grid; grid-template-columns: 290px 1fr 340px; min-height: 0; }
+.s-plan .plan-left, .s-plan .plan-right { display: flex; flex-direction: column; gap: 12px; padding: 14px; min-height: 0; overflow: hidden; }
+.s-plan .sheet { background: #fbf8f1; border: 1px solid var(--rule); padding: 12px 14px; box-shadow: 2px 3px 0 #0000000d; position: relative; }
+.s-plan .sheet h2 { font: 600 16px 'Fraunces', serif; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; }
+.s-plan .metrics { width: 100%; border-collapse: collapse; }
+.s-plan .metrics td { padding: 6px 0; border-bottom: 1px dotted var(--rule); font-size: 12.5px; font-weight: 600; vertical-align: middle; }
+.s-plan .metrics td small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); font-style: italic; }
+.s-plan .metrics td:nth-child(2) { width: 72px; padding: 0 8px; }
+.s-plan .metrics td:last-child { text-align: right; font: 600 16px 'Fraunces', serif; font-variant-numeric: tabular-nums; }
+.s-plan .tick { position: relative; height: 6px; border: 1px solid var(--ink); }
+.s-plan .tick i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 3px); }
+.s-plan .metrics tr.warn .tick i { background: repeating-linear-gradient(90deg, var(--terra) 0 1px, transparent 1px 3px); }
+.s-plan .tick b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--party); }
+.s-plan .locked { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10.5px; color: var(--muted); margin-top: 8px; }
+.s-plan .locked span { display: flex; gap: 3px; align-items: center; }
+.s-plan .ppk { background: #fbf3ee; border-color: #e2bfae; rotate: -0.6deg; }
+.s-plan .ppk .pin { position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f07a6a, #9e2a22); box-shadow: 1px 2px 2px #0003; }
+.s-plan .ppk h2 { color: #9e2a22; }
+.s-plan .ppk h2 span { font-size: 20px; }
+.s-plan .ppk p { font-size: 12px; line-height: 1.5; color: #5a4036; }
+.s-plan .ppk button { margin-top: 8px; background: none; border: 1.5px solid #9e2a22; color: #9e2a22; padding: 5px 10px; font-weight: 700; font-size: 12px; }
+.s-plan .checklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; }
+.s-plan .checklist li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; }
+.s-plan .box { width: 13px; height: 13px; border: 1.5px solid var(--ink); margin-top: 3px; display: inline-block; flex: none; }
+.s-plan .checklist small { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 600; }
+.s-plan .checklist b { font: 600 13.5px 'Fraunces', serif; }
+.s-plan .dots { display: flex; gap: 3px; align-items: center; margin-top: 3px; }
+.s-plan .dots i { width: 8px; height: 8px; border: 1px solid var(--ink); border-radius: 50%; }
+.s-plan .dots i.on { background: var(--ink); }
+.s-plan .dots em { font-style: normal; font-size: 10.5px; color: var(--muted); margin-left: 4px; }
+
+.s-plan .plan-map { position: relative; min-height: 0; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); background: #e4e6dc; }
+.s-plan .map { width: 100%; height: 100%; }
+.s-plan .plan-overlays { position: absolute; top: 12px; left: 14px; z-index: 2; display: flex; gap: 2px; align-items: center; background: #fbf8f1; border: 1px solid var(--ink); padding: 3px; }
+.s-plan .plan-overlays span { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 0 6px; font-weight: 600; }
+.s-plan .plan-overlays button { border: 0; background: none; padding: 4px 9px; font-size: 12px; font-weight: 600; }
+.s-plan .plan-overlays button.on { background: var(--blue); color: #fff; }
+.s-plan .nb { fill: #ece4d3; stroke: #a89a80; stroke-width: 0.8; }
+.s-plan .nb-label { font: italic 500 17px 'Fraunces', serif; fill: #a39478; letter-spacing: 4px; text-anchor: middle; text-transform: uppercase; }
+.s-plan .land { fill: #f8f3e7; }
+.s-plan .contour { fill: none; stroke: #b39a7a; stroke-width: 0.7; opacity: 0.8; }
+.s-plan .contour.major { stroke-width: 1.3; }
+.s-plan .district { fill: none; stroke: #7a6a55; stroke-width: 1; stroke-dasharray: 7 3 1.5 3; }
+.s-plan .outline { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.s-plan .river { fill: none; stroke: var(--blue); stroke-width: 1.6; }
+.s-plan .road-case { fill: none; stroke: #8d4a2a; stroke-width: 3.2; stroke-linecap: round; }
+.s-plan .road { fill: none; stroke: #f2c79a; stroke-width: 1.6; stroke-linecap: round; }
+.s-plan .rail path { fill: none; stroke: var(--ink); stroke-width: 1.1; }
+.s-plan .rail path.ties { stroke-width: 4.5; stroke-dasharray: 1 5; }
+.s-plan .rail.future path { stroke: var(--ink); stroke-dasharray: 6 4; opacity: 0.7; }
+.s-plan .rail.future path.ties { display: none; }
+.s-plan .d-label { font: italic 600 15px 'Fraunces', serif; fill: #6f5d45; letter-spacing: 2.5px; text-transform: uppercase; paint-order: stroke; stroke: #f8f3e7; stroke-width: 4px; }
+.s-plan .town circle { fill: #f8f3e7; stroke: var(--ink); stroke-width: 1.3; }
+.s-plan .town.t1 circle { fill: var(--ink); }
+.s-plan .town text { font: 500 11.5px 'Inter', sans-serif; fill: var(--ink); paint-order: stroke; stroke: #f8f3e7; stroke-width: 3.5px; }
+.s-plan .town.t1 text { font-weight: 700; font-size: 12.5px; }
+.s-plan .ft { font: 600 10px 'Inter', sans-serif; letter-spacing: 2px; fill: #8a7a62; paint-order: stroke; stroke: #ece4d3; stroke-width: 3px; }
+.s-plan .ppk-ring { fill: none; stroke: #c0392b; stroke-width: 2.2; stroke-linecap: round; opacity: 0.85; }
+.s-plan .site-bg { fill: #fbf8f1; stroke: var(--ink); stroke-width: 1.4; }
+.s-plan .site { color: var(--ink); }
+.s-plan .site.federal .site-bg { stroke-dasharray: 3 2; }
+.s-plan .site.building .site-bg { stroke: var(--terra); stroke-dasharray: 4 2; stroke-width: 1.8; }
+.s-plan .site.building { color: var(--terra); }
+.s-plan .prob circle { fill: var(--terra); stroke: #fbf8f1; stroke-width: 1.5; }
+.s-plan .prob text { font: 800 10px 'Inter', sans-serif; fill: #fff; }
+.s-plan .note { font: 600 19px 'Caveat', cursive; fill: currentColor; }
+.s-plan .note.red { fill: #c0392b; }
+.s-plan .note-g path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-dasharray: 0; }
+.s-plan .north path { fill: var(--ink); }
+.s-plan .north text { font: 600 13px 'Fraunces', serif; fill: var(--ink); }
+.s-plan .scalebar rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
+.s-plan .scalebar rect.w { fill: #f8f3e7; }
+.s-plan .scalebar text { font: 500 11px 'Inter', sans-serif; fill: var(--ink); }
+.s-plan .titleblock { position: absolute; left: 12px; bottom: 12px; background: #fbf8f1; border: 1.5px solid var(--ink); font-size: 10.5px; width: 270px; }
+.s-plan .tb-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; padding: 4px 8px; border-top: 1px solid var(--ink); }
+.s-plan .tb-row:first-child { border-top: 0; }
+.s-plan .tb-row span { color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-size: 9px; padding-top: 1px; }
+.s-plan .tb-name { font: 600 16px 'Fraunces', serif; padding: 5px 8px; border-top: 1px solid var(--ink); }
+
+.s-plan .memo { background: #fffdf7; border: 1px solid var(--rule); padding: 16px; position: relative; box-shadow: 2px 3px 0 #0000000d; rotate: 0.4deg; }
+.s-plan .memo::before { content: ''; position: absolute; top: -10px; left: 50%; width: 14px; height: 38px; border: 2px solid #8b8f94; border-radius: 8px; }
+.s-plan .stamp { position: absolute; top: 14px; right: 14px; border: 2.5px solid #c0392b; color: #c0392b; font: 800 15px 'Inter', sans-serif; letter-spacing: 3px; text-transform: uppercase; padding: 2px 8px; rotate: -10deg; opacity: 0.8; }
+.s-plan .memo-head > div { font: 700 13px 'JetBrains Mono', 'Inter', monospace; letter-spacing: 4px; margin-bottom: 8px; }
+.s-plan .memo-head dl { display: grid; grid-template-columns: 44px 1fr; margin: 0 0 10px; font-size: 12px; row-gap: 3px; border-bottom: 1.5px solid var(--ink); padding-bottom: 8px; }
+.s-plan .memo-head dt { color: var(--muted); }
+.s-plan .memo-head dd { margin: 0; font-weight: 600; }
+.s-plan .memo p { font-size: 12.5px; line-height: 1.55; }
+.s-plan .memo-ask { font-size: 12px; font-weight: 700; margin: 10px 0 6px; }
+.s-plan .memo-choices { list-style: none; padding: 0; margin: 0; }
+.s-plan .memo-choices li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: start; padding: 7px 0; border-bottom: 1px dotted var(--rule); font-size: 13px; font-weight: 600; cursor: pointer; }
+.s-plan .memo-choices li:hover .box { background: var(--ink); }
+.s-plan .memo-choices em { font-style: normal; font-weight: 700; font-size: 12px; color: var(--terra); }
+.s-plan .memo-note { margin-top: 10px; font: 600 17px/1.2 'Caveat', cursive; color: var(--blue); }
+.s-plan .works .work { border-top: 1px dotted var(--rule); padding: 8px 0; }
+.s-plan .works .work:first-of-type { border-top: 0; padding-top: 0; }
+.s-plan .work b { font: 600 13.5px 'Fraunces', serif; display: block; }
+.s-plan .work small { font-size: 11px; color: var(--muted); }
+.s-plan .work-bar { height: 7px; border: 1px solid var(--ink); margin: 6px 0; }
+.s-plan .work-bar i { display: block; height: 100%; background: repeating-linear-gradient(45deg, var(--terra) 0 3px, transparent 3px 6px); }
+.s-plan .work-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; }
+.s-plan .work-meta button { background: var(--ink); color: var(--paper); border: 0; padding: 4px 9px; font-size: 11px; font-weight: 600; }
+.s-plan .work.idle b { color: var(--muted); }
+
+.s-plan .plan-tools { display: flex; justify-content: center; gap: 0; align-items: stretch; border-top: 1.5px solid var(--ink); padding: 0 20px; }
+.s-plan .plan-tools button { position: relative; display: flex; align-items: center; gap: 9px; background: none; border: 0; border-right: 1px solid var(--rule); padding: 0 22px; }
+.s-plan .plan-tools button:first-child { border-left: 1px solid var(--rule); }
+.s-plan .plan-tools button:hover { background: #fbf8f1; }
+.s-plan .plan-tools span { display: flex; flex-direction: column; text-align: left; }
+.s-plan .plan-tools b { font: 600 15px 'Fraunces', serif; }
+.s-plan .plan-tools small { font-size: 10.5px; color: var(--muted); }
+.s-plan .plan-tools button.locked { opacity: 0.45; }
+.s-plan .plan-tools em { position: absolute; top: 8px; right: 10px; background: var(--terra); color: #fff; font-style: normal; font-size: 10px; font-weight: 700; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; }

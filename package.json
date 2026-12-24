@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --config vite.mockups.config.ts",
     "lint": "oxlint",
     "preview": "vite preview",
     "build:map": "node scripts/build-map.mjs",
-    "screenshots": "npm run build && node scripts/screenshot.mjs"
+    "screenshots": "npm run build && node scripts/screenshot.mjs",
+    "dev:mockups": "vite --config vite.mockups.config.ts",
+    "build:selangor": "python3 scripts/build-selangor.py"
   },
   "dependencies": {
     "react": "^19.3.1",
