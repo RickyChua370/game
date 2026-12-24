@@ -1,0 +1,45 @@
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { font-family: 'Inter', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+svg { display: block; }
+
+/* Shared screen frame: every direction is designed for a 16:10 desktop window. */
+:root { --sw: 0px; }
+:root.has-switcher { --sw: 36px; }
+:root.has-switcher #root { padding-top: var(--sw); }
+.screen { width: 100vw; height: calc(100vh - var(--sw)); min-width: 1280px; min-height: 800px; overflow: hidden; position: relative; }
+.mock-tag {
+  position: absolute; z-index: 50; pointer-events: none;
+  font: 600 10px/1 'Inter', sans-serif; letter-spacing: 0.6px; text-transform: uppercase;
+  padding: 4px 6px; border-radius: 4px; opacity: 0.75;
+}
+
+.switcher {
+  position: fixed; z-index: 100; left: 0; right: 0; top: 0; height: var(--sw);
+  display: flex; align-items: center; justify-content: center; gap: 2px;
+  background: #111; font: 600 12px 'Inter', sans-serif; white-space: nowrap;
+}
+.switcher .sw-label { color: #ffc93c; padding: 0 8px 0 10px; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+.switcher .sw-all { margin-left: 6px; border: 1px solid #fff4; }
+.switcher a { color: #fff; text-decoration: none; padding: 4px 10px; border-radius: 999px; }
+.switcher a.on { background: #fff; color: #111; }
+
+/* Gallery */
+.gallery { min-height: 100%; background: #f4f1ea; color: #1f2a36; padding: 40px 48px; font-family: 'Inter', sans-serif; }
+.gallery header { max-width: 820px; margin-bottom: 28px; }
+.gallery h1 { font: 700 34px/1.1 'Fraunces', serif; margin-bottom: 10px; }
+.gallery header p { font-size: 15px; line-height: 1.55; color: #4a5562; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
+.card { background: #fff; border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; box-shadow: 0 1px 2px #0001, 0 6px 20px #0000000d; transition: translate 0.15s, box-shadow 0.15s; }
+.card:hover { translate: 0 -3px; box-shadow: 0 2px 4px #0001, 0 14px 30px #00000017; }
+.card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; border-bottom: 1px solid #eee; }
+.card-body { padding: 14px 16px 16px; }
+.card-n { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #8a6d2c; }
+.card h2 { font: 600 21px 'Fraunces', serif; margin: 2px 0 6px; }
+.card p { font-size: 14px; line-height: 1.45; color: #4a5562; margin-bottom: 10px; }
+.swatches { display: flex; gap: 4px; margin-bottom: 8px; }
+.swatches i { width: 28px; height: 18px; border-radius: 4px; border: 1px solid #0002; }
+.card small { font-size: 12px; color: #7a8491; }
+.gallery footer { margin-top: 28px; font-size: 12px; color: #7a8491; }

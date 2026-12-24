@@ -1,0 +1,96 @@
+.s-dio {
+  --ink: #23404a; --muted: #5d7a83; --party: #e2574c;
+  background: radial-gradient(ellipse at 55% 45%, #b5e2e2 0%, #9fd3d6 45%, #7dbcc4 100%);
+  color: var(--ink); font-family: 'Outfit', sans-serif;
+}
+.s-dio .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-dio .glass { background: #ffffffc4; backdrop-filter: blur(10px); border: 1px solid #ffffffaa; box-shadow: 0 6px 24px #1c3f4a22, 0 1px 2px #1c3f4a14; border-radius: 18px; }
+
+.s-dio .nb { fill: #cfdcb8; opacity: 0.75; }
+.s-dio .nb-label { font: 500 16px 'Outfit', sans-serif; letter-spacing: 6px; fill: #5d7a6e; opacity: 0.7; text-anchor: middle; text-transform: uppercase; }
+.s-dio .district { fill: none; stroke: #ffffff; stroke-opacity: 0.7; stroke-width: 1.6; stroke-dasharray: 5 5; }
+.s-dio .district.sel { stroke: #fff; stroke-opacity: 1; stroke-width: 3; stroke-dasharray: none; }
+.s-dio .river { fill: none; stroke: #6fb3d2; stroke-width: 3; stroke-linecap: round; }
+.s-dio .road { fill: none; stroke: #f3ede0; stroke-width: 2.6; stroke-linecap: round; }
+.s-dio .rail { fill: none; stroke: #8c6d55; stroke-width: 1.6; stroke-dasharray: 3 2; }
+.s-dio .rail.future { stroke: #e9a23b; stroke-width: 2.4; stroke-dasharray: 7 5; }
+.s-dio .ppk-pill rect { fill: #5b2a7a; }
+.s-dio .ppk-pill text { font: 600 10px 'Outfit', sans-serif; fill: #fff; }
+.s-dio .pin line { stroke: #ffffff; stroke-width: 1.4; }
+.s-dio .pin circle { fill: #fff; stroke: #e9a23b; stroke-width: 2.2; }
+.s-dio .pin { color: #c77a10; }
+.s-dio .pin.flood circle { stroke: #3a8fd0; } .s-dio .pin.flood { color: #2a7cc0; }
+.s-dio .timer rect:first-child { fill: #fff; filter: drop-shadow(0 2px 3px #0003); }
+.s-dio .timer text { font: 600 9px 'Outfit', sans-serif; fill: var(--ink); }
+.s-dio .rain { stroke: #6a93b0; stroke-width: 1.1; stroke-linecap: round; opacity: 0.7; }
+.s-dio .collect path { fill: #fff; filter: drop-shadow(0 3px 4px #1c3f4a33); }
+.s-dio .collect .coin { fill: #f2c14e; stroke: #c48a1a; stroke-width: 1.2; }
+.s-dio .collect .coin-t { font: 700 6px 'Outfit', sans-serif; fill: #7a5200; }
+.s-dio .collect text { font: 600 13px 'Outfit', sans-serif; fill: var(--ink); }
+.s-dio .weather { animation: drift 8s ease-in-out infinite alternate; }
+@keyframes drift{ to { translate: 8px 0; } }
+
+.s-dio .dio-top { position: absolute; top: 14px; left: 18px; right: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 5; }
+.s-dio .dio-party { display: flex; align-items: center; gap: 10px; padding: 7px 16px 7px 7px; border-radius: 999px; }
+.s-dio .dio-logo { position: relative; width: 42px; height: 42px; border-radius: 50%; background: var(--party); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+.s-dio .dio-logo i { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: var(--ink); font: 700 11px 'Outfit'; font-style: normal; display: grid; place-items: center; box-shadow: 0 1px 3px #0003; }
+.s-dio .dio-party b { display: block; font-size: 16px; font-weight: 600; }
+.s-dio .dio-party small { font-size: 12px; color: var(--muted); }
+.s-dio .dio-res { display: flex; gap: 10px; }
+.s-dio .pill { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; min-width: 150px; }
+.s-dio .pill-ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.s-dio .pill b { font-size: 15px; font-weight: 600; }
+.s-dio .pill small { font-size: 11px; color: var(--muted); margin-left: 2px; }
+.s-dio .pill i { display: block; height: 4px; background: #23404a14; border-radius: 2px; margin-top: 2px; }
+.s-dio .pill i b { display: block; height: 100%; border-radius: 2px; }
+.s-dio .dio-date { padding: 8px 16px; text-align: right; border-radius: 14px; }
+.s-dio .dio-date b { display: block; font-weight: 600; font-size: 14px; }
+.s-dio .dio-date small { font-size: 12px; color: var(--muted); }
+.s-dio .dio-crumb { position: absolute; top: 76px; left: 18px; z-index: 5; padding: 6px 14px; font-size: 13px; color: var(--muted); border-radius: 999px; }
+.s-dio .dio-crumb b { color: var(--ink); font-weight: 600; }
+
+.s-dio .dio-left { position: absolute; left: 18px; bottom: 18px; width: 250px; padding: 14px 16px; z-index: 5; }
+.s-dio .dio-left h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.s-dio .dm { margin-bottom: 8px; }
+.s-dio .dm > div { display: flex; justify-content: space-between; font-size: 13px; }
+.s-dio .dm > div b { font-weight: 600; }
+.s-dio .dm i { position: relative; display: block; height: 6px; background: #23404a14; border-radius: 3px; margin-top: 3px; }
+.s-dio .dm i b { display: block; height: 100%; border-radius: 3px; background: #5fae6b; }
+.s-dio .dm.warn i b { background: #e9a23b; }
+.s-dio .dm i em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #d9534f; border-radius: 1px; }
+.s-dio .dio-ppk { background: #5b2a7a14; border-radius: 12px; padding: 8px 10px; margin: 10px 0 8px; font-size: 13px; color: #5b2a7a; }
+.s-dio .dio-ppk > div { display: flex; align-items: center; gap: 5px; }
+.s-dio .dio-ppk em { margin-left: auto; font-style: normal; font-weight: 700; font-size: 15px; }
+.s-dio .dio-ppk button { margin-top: 6px; width: 100%; border: 0; background: #5b2a7a; color: #fff; border-radius: 8px; padding: 6px; font-size: 12px; font-weight: 500; }
+.s-dio .dio-quest small { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 600; }
+.s-dio .dio-quest > b { display: block; font-size: 13.5px; font-weight: 600; margin: 1px 0 4px; }
+.s-dio .dio-quest i { display: block; height: 6px; background: #23404a14; border-radius: 3px; }
+.s-dio .dio-quest i b { display: block; height: 100%; background: #e9a23b; border-radius: 3px; }
+
+.s-dio .dio-event { position: absolute; right: 18px; top: 80px; width: 300px; padding: 0 0 14px; overflow: hidden; z-index: 5; }
+.s-dio .ev-art { position: relative; height: 92px; }
+.s-dio .ev-art svg { width: 100%; height: 100%; }
+.s-dio .ev-art span { position: absolute; left: 12px; top: 10px; background: #2a7cc0; color: #fff; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.s-dio .dio-event h2 { font-size: 19px; font-weight: 600; margin: 12px 16px 4px; line-height: 1.2; }
+.s-dio .dio-event p { font-size: 13px; line-height: 1.5; color: #3e5a63; margin: 0 16px; }
+.s-dio .ev-choices { display: flex; flex-direction: column; gap: 6px; margin: 12px 14px 8px; }
+.s-dio .ev-choices button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; border: 0; background: #fff; border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 500; box-shadow: 0 1px 3px #1c3f4a1f; }
+.s-dio .ev-choices button:hover { box-shadow: 0 0 0 2px #2a7cc0; }
+.s-dio .ev-choices em { font-style: normal; font-size: 12px; font-weight: 600; background: #f2efe7; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.s-dio .ev-lesson { display: block; margin: 0 16px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+.s-dio .dio-overlays { position: absolute; left: 290px; bottom: 26px; display: flex; align-items: center; gap: 2px; padding: 5px 6px 5px 12px; border-radius: 999px; z-index: 5; color: var(--muted); }
+.s-dio .dio-overlays button { border: 0; background: none; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; color: var(--muted); }
+.s-dio .dio-overlays button.on { background: var(--ink); color: #fff; }
+.s-dio .dio-dock { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 8px; z-index: 5; }
+.s-dio .dio-dock button { position: relative; width: 74px; height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 20px; }
+.s-dio .dio-dock button:hover { translate: 0 -2px; }
+.s-dio .dio-dock .ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: #fff; }
+.s-dio .ic.build { background: #5fae6b; } .s-dio .ic.policy { background: #e9a23b; } .s-dio .ic.hq { background: var(--party); }
+.s-dio .ic.coalition { background: #8e9aa0; } .s-dio .ic.campaign { background: #8e9aa0; } .s-dio .ic.inbox { background: #4aa3df; }
+.s-dio .dio-dock b { font-size: 11.5px; font-weight: 600; }
+.s-dio .dio-dock button.locked { opacity: 0.7; }
+.s-dio .dio-dock small { position: absolute; top: -7px; background: var(--ink); color: #fff; font-size: 9.5px; padding: 1px 6px; border-radius: 999px; display: flex; gap: 2px; align-items: center; }
+.s-dio .dio-dock em { position: absolute; top: -6px; right: -6px; background: #d9534f; color: #fff; font-style: normal; font-size: 11px; font-weight: 700; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; }
+.s-dio .town-label { font: 600 9.5px 'Outfit', sans-serif; fill: #fff; paint-order: stroke; stroke: #23404acc; stroke-width: 3px; stroke-linejoin: round; }
+.s-dio .town-label.ft { fill: #dfe7ea; font-weight: 500; }
