@@ -4,7 +4,7 @@ import { Breadcrumb, Dock, OverlayBar, Ticker } from './components/ActionBar';
 import { CountryDiorama } from './components/CountryDiorama';
 import { EventModal, HqModal } from './components/Modals';
 import { StateDiorama } from './components/StateDiorama';
-import { StateCard, StatusCard } from './components/SidePanels';
+import { Drawer, Vitals } from './components/SidePanels';
 import { TopBar } from './components/TopBar';
 import { PARTIES, PARTY_LIST, type PartyId } from './data/parties';
 import { STATE_MAPS } from './data/stateMaps';
@@ -23,8 +23,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      dispatch({ type: 'closeEvent' });
-      dispatch({ type: 'closeHq' });
+      dispatch({ type: 'escape' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -37,7 +36,7 @@ export default function App() {
   }, [g.toasts]);
 
   return (
-    <div className="app">
+    <div className={`app ${g.zoom} ${g.panel ? 'has-panel' : ''}`}>
       <div className="world">
         {g.zoom === 'state' && homeMap
           ? <StateDiorama g={g} m={homeMap} dispatch={dispatch} />
@@ -49,8 +48,8 @@ export default function App() {
         <Breadcrumb g={g} dispatch={dispatch} />
         <Ticker />
       </div>
-      <StatusCard g={g} dispatch={dispatch} />
-      <StateCard g={g} dispatch={dispatch} />
+      <Vitals g={g} dispatch={dispatch} />
+      <Drawer g={g} dispatch={dispatch} />
       <OverlayBar g={g} dispatch={dispatch} />
       <Dock g={g} dispatch={dispatch} />
 
