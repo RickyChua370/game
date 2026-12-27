@@ -69,8 +69,8 @@ export const PPK_HOTSPOTS = [
   { id: 'sabak', label: 'Sabak Bernam', at: P(101.02, 3.70), value: 29, r: 50 },
 ];
 
-export type SiteKind =
-  | 'port' | 'airport' | 'industrial' | 'water' | 'housing' | 'datacentre' | 'paddy' | 'council' | 'pond';
+import type { SiteKind } from '../../src/render/iso';
+export type { SiteKind };
 
 export interface Site {
   id: string;

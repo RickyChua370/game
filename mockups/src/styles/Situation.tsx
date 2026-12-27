@@ -1,6 +1,6 @@
 import { ACTIONS, DISTRICT_STATS, EVENT, FEED, fmtMetric, LOCKED_METRICS, METRICS, metricOk, OVERLAYS, PLAYER, PPK, PPK_HOTSPOTS, PROBLEMS, QUESTS, RAID, RESOURCES, SITES } from '../content';
 import { isFuture, isUrbanRail, MAP, town, viewBox } from '../geo';
-import { Glyph, GlyphG } from '../Glyph';
+import { Glyph, GlyphG } from '../../../src/render/Glyph';
 import './situation.css';
 
 function Spark({ values, w = 120, h = 28 }: { values: number[]; w?: number; h?: number }) {

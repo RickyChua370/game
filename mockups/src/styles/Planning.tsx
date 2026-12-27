@@ -1,7 +1,7 @@
 import { ACTIONS, EVENT, fmtMetric, LOCKED_METRICS, METRICS, metricOk, OVERLAYS, PLAYER, PPK, PPK_HOTSPOTS, PROBLEMS, QUESTS, RAID, RESOURCES, SITES } from '../content';
 import { isFuture, isUrbanRail, MAP, P, viewBox } from '../geo';
-import { Glyph, GlyphG } from '../Glyph';
-import { rng } from '../iso';
+import { Glyph, GlyphG } from '../../../src/render/Glyph';
+import { rng } from '../../../src/render/iso';
 import './planning.css';
 
 /** A wobbly hand-drawn ring, like a planner circling something in pencil. */

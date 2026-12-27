@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { ACTIONS, EVENT, fmtMetric, METRICS, metricOk, OVERLAYS, PLAYER, PPK, PPK_HOTSPOTS, PROBLEMS, QUESTS, RAID, RESOURCES, SITES } from '../content';
 import { isFuture, isUrbanRail, MAP, P, town } from '../geo';
-import { Glyph, GlyphG } from '../Glyph';
-import { House, landmark, rng, settlement, Tree, type Drawable, type Palette } from '../iso';
+import { Glyph, GlyphG } from '../../../src/render/Glyph';
+import { House, landmark, rng, settlement, Tree, type Drawable, type Palette } from '../../../src/render/iso';
 import './diorama.css';
 
 const SY = 0.62; // vertical squash = viewing angle
