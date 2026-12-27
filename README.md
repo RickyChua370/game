@@ -1,35 +1,51 @@
 # Malaysia 2050 (prototype)
 
-Main-screen UI prototype for a single-player Malaysian government builder.
+UI prototype for a single-player Malaysian government builder.
 Mock data only: no save, no real simulation yet.
 
 **Play it:** https://rickychua370.github.io/game/ (deployed from `main` by GitHub Actions)
 
-**Design directions:** https://rickychua370.github.io/game/mockups/ shows six visual styles for the zoomed-in state view. Use the bar at the top of each mockup to switch styles. Run locally with `npm run dev:mockups`.
+**Design directions:** https://rickychua370.github.io/game/mockups/ shows the six visual styles that were explored. The game now uses style 4, Diorama. Run locally with `npm run dev:mockups`.
 
-![Main screen](docs/screenshots/01-main.png)
+![Selangor diorama](docs/screenshots/01-state.png)
+
+## How it looks
+
+The game opens on your home state as a tilted 3D diorama built from real terrain, districts, highways, rail and rivers. Your buildings go into real locations, PPK raids appear as pins on the map, and overlays show support, PPK influence and flood risk. Click **Malaysia** in the breadcrumb to see the whole country, and click a state to zoom in.
+
+Diorama maps exist for the five home states: Selangor (Pakat Harap), Kelantan (Perikanan National), Johor (Baris National), Sarawak (GPS) and Sabah (GRS). Other states show a placeholder for now. Use **Preview start as** at the bottom left to switch party.
+
+| | |
+|---|---|
+| ![Raid event](docs/screenshots/02-raid-event.png) | ![PPK overlay](docs/screenshots/04-ppk-overlay.png) |
+| ![Country view](docs/screenshots/05-country.png) | ![Party HQ](docs/screenshots/06-party-hq.png) |
+| ![Start as Perikanan National](docs/screenshots/07-start-perikanan.png) | ![Start as GPS](docs/screenshots/07-start-gps.png) |
 
 ## Run
 
 ```bash
 npm install
 npm run dev          # local dev server
-npm run build        # builds one self-contained dist/index.html (open it directly in a browser)
-npm run screenshots  # captures UI screenshots into screenshots/
-npm run build:map    # regenerates src/data/mapPaths.json from data-src/
+npm run build        # builds one self-contained dist/index.html (open it directly in a browser) plus dist/mockups/
+npm run screenshots  # captures UI screenshots into screenshots/ (or: node scripts/screenshot.mjs <dir>)
+npm run build:map    # regenerates src/data/mapPaths.json (country outline) from data-src/
+npm run build:states # regenerates src/data/states/*.json (needs Python with numpy, pillow, matplotlib)
 ```
+
+`build:states` downloads terrain tiles and OpenStreetMap data into `.cache/` on first run. Pass state ids to rebuild only some: `python3 scripts/build-states.py johor sabah`.
 
 ## Structure
 
 - `src/data/` holds all game content (states, parties, metrics, HQ levels, buildings, events, quests). Add content here without touching UI code.
+- `src/data/states/*.json` are the diorama maps. Towns, landmarks and building slots are defined in `scripts/build-states.py`.
 - `src/game/state.ts` is the game state and reducer. `selectors.ts` derives state status, seats and text.
-- `src/components/` holds the UI: map, top bar, side panels, action bar, modals.
-- `scripts/build-map.mjs` projects state boundaries into SVG paths once at build time.
-- `mockups/` holds the design-direction mockups. `scripts/build-selangor.py` builds their Selangor map (districts, terrain, highways, rail, rivers).
+- `src/render/` holds the shared diorama drawing code (isometric projection, terrain, buildings, icons). The game and the mockups both use it.
+- `src/components/` holds the UI: `StateDiorama` (state view), `CountryDiorama` (country view), `PanZoom`, top bar, side panels, action bar, modals.
+- `mockups/` holds the design-direction mockups. `scripts/build-selangor.py` builds their Selangor map.
 
 ## Data and licences
 
 - State boundaries: [geoBoundaries](https://www.geoboundaries.org/) MYS ADM1, from OpenStreetMap contributors, ODbL 1.0. Attribution is shown on the map.
 - Districts: geoBoundaries MYS ADM2 (CC BY 3.0). Highways, rail and rivers: OpenStreetMap contributors (ODbL). Terrain: AWS Terrain Tiles (SRTM and other open sources).
-- Fonts: Lilita One, Nunito, Inter, JetBrains Mono, Fraunces, Caveat, Playfair Display, Source Serif 4, Outfit and Plus Jakarta Sans (SIL Open Font License), bundled locally.
+- Fonts: the game uses Outfit. The mockups also use Inter, JetBrains Mono, Fraunces, Caveat, Playfair Display, Source Serif 4 and Plus Jakarta Sans. All are SIL Open Font License and bundled locally.
 - All parties are fictional parodies. The enemy faction (PPK) is fully fictional.

@@ -1,7 +1,8 @@
 // Tiny isometric building kit for the "watch your state grow" styles.
 // Everything is drawn upright in screen space at a base point (x, y).
 import type { ReactNode } from 'react';
-import type { SiteKind } from './content';
+export type SiteKind =
+  | 'port' | 'airport' | 'industrial' | 'water' | 'housing' | 'datacentre' | 'paddy' | 'council' | 'pond';
 
 const C = 0.866;
 const S = 0.5;
@@ -200,4 +201,17 @@ export function landmark(kind: SiteKind, x: number, y: number, p: Palette, k = 1
         </g>
       );
   }
+}
+
+export function Palm({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g>
+      <line x1={x} y1={y} x2={x} y2={y - 5 * s} stroke="#7a5a3a" strokeWidth={0.8 * s} />
+      {[0, 60, 120, 180, 240, 300].map((a) => {
+        const cx = x + Math.cos((a * Math.PI) / 180) * 2.2 * s;
+        const cy = y - 5 * s + Math.sin((a * Math.PI) / 180) * 1.1 * s;
+        return <ellipse key={a} cx={cx} cy={cy} rx={2.4 * s} ry={0.9 * s} transform={`rotate(${a} ${cx} ${cy})`} fill="#5f9446" />;
+      })}
+    </g>
+  );
 }

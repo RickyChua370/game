@@ -1,16 +1,18 @@
 import { useEffect, useReducer } from 'react';
 import './App.css';
-import { ActionBar, Ticker } from './components/ActionBar';
-import { MalaysiaMap } from './components/MalaysiaMap';
+import { Breadcrumb, Dock, OverlayBar, Ticker } from './components/ActionBar';
+import { CountryDiorama } from './components/CountryDiorama';
 import { EventModal, HqModal } from './components/Modals';
-import { MetricsPanel, PpkPanel, QuestPanel, StatePanel } from './components/SidePanels';
+import { StateDiorama } from './components/StateDiorama';
+import { StateCard, StatusCard } from './components/SidePanels';
 import { TopBar } from './components/TopBar';
-import { PARTY_LIST, type PartyId } from './data/parties';
-import { TOWN_NAMES } from './game/selectors';
+import { PARTIES, PARTY_LIST, type PartyId } from './data/parties';
+import { STATE_MAPS } from './data/stateMaps';
 import { initialState, reducer } from './game/state';
 
 export default function App() {
   const [g, dispatch] = useReducer(reducer, 'pakat', initialState);
+  const homeMap = STATE_MAPS[PARTIES[g.partyId].homeState];
 
   // One tick per second. Resource rates are sped up for the prototype.
   useEffect(() => {
@@ -36,33 +38,28 @@ export default function App() {
 
   return (
     <div className="app">
-      <TopBar g={g} onHq={() => dispatch({ type: 'toggleHq' })} />
-
-      <main className="main">
-        <aside className="col left">
-          <PpkPanel g={g} dispatch={dispatch} />
-          <MetricsPanel g={g} />
-          <QuestPanel g={g} />
-        </aside>
-
-        <div className="center">
-          <MalaysiaMap g={g} dispatch={dispatch} towns={TOWN_NAMES} />
-          <Ticker />
-        </div>
-
-        <aside className="col right">
-          <StatePanel g={g} dispatch={dispatch} />
-        </aside>
-      </main>
-
-      <ActionBar g={g} dispatch={dispatch} />
-
-      <div className="toasts" aria-live="polite">
-        {g.toasts.map((t) => <div key={t.id} className={`toast ${t.tone}`}>{t.text}</div>)}
+      <div className="world">
+        {g.zoom === 'state' && homeMap
+          ? <StateDiorama g={g} m={homeMap} dispatch={dispatch} />
+          : <CountryDiorama g={g} dispatch={dispatch} />}
       </div>
 
-      <label className="dev-switch" title="Prototype only: preview each party's starting position">
-        Preview start as
+      <TopBar g={g} dispatch={dispatch} />
+      <div className="subbar">
+        <Breadcrumb g={g} dispatch={dispatch} />
+        <Ticker />
+      </div>
+      <StatusCard g={g} dispatch={dispatch} />
+      <StateCard g={g} dispatch={dispatch} />
+      <OverlayBar g={g} dispatch={dispatch} />
+      <Dock g={g} dispatch={dispatch} />
+
+      <div className="toasts" aria-live="polite">
+        {g.toasts.map((t) => <div key={t.id} className={`toast glass ${t.tone}`}>{t.text}</div>)}
+      </div>
+
+      <label className="dev-switch glass" title="Prototype only: preview each party's starting position">
+        <span>Preview start as</span>
         <select value={g.partyId} onChange={(e) => dispatch({ type: 'setParty', partyId: e.target.value as PartyId })}>
           {PARTY_LIST.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>

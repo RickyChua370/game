@@ -11,7 +11,8 @@
     "build:map": "node scripts/build-map.mjs",
     "screenshots": "npm run build && node scripts/screenshot.mjs",
     "dev:mockups": "vite --config vite.mockups.config.ts",
-    "build:selangor": "python3 scripts/build-selangor.py"
+    "build:selangor": "python3 scripts/build-selangor.py",
+    "build:states": "python3 scripts/build-states.py"
   },
   "dependencies": {
     "react": "^19.3.1",

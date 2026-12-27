@@ -4,12 +4,19 @@ import { METRICS, type MetricId } from '../data/metrics';
 import { PARTIES, type PartyId } from '../data/parties';
 import { HQ_LEVELS } from '../data/progression';
 import { QUESTS, type Quest } from '../data/quests';
+import { STATE_MAPS } from '../data/stateMaps';
 import type { StateId } from '../data/states';
 
-export type MapView = 'all' | 'peninsula' | 'borneo';
+export type Zoom = 'country' | 'state';
+export type Overlay = 'normal' | 'support' | 'ppk' | 'flood';
 
-export interface Construction {
+/** A building on the map: which type, and which plot it sits on. */
+export interface Placed {
   buildingId: string;
+  slot: number;
+}
+
+export interface Construction extends Placed {
   secondsLeft: number;
   total: number;
 }
@@ -32,7 +39,10 @@ export interface GameState {
   metrics: Record<MetricId, number>;
   ppk: number; // enemy influence, %
   selected: StateId;
-  view: MapView;
+  zoom: Zoom;
+  overlay: Overlay;
+  district: string | null;
+  built: Placed[];
   inbox: string[];
   activeEvent: { id: string; chosen: number | null } | null;
   raidActive: boolean;
@@ -83,13 +93,16 @@ export function initialState(partyId: PartyId): GameState {
     metrics: { ...s.metrics },
     ppk: s.ppk,
     selected: PARTIES[partyId].homeState,
-    view: PARTIES[partyId].homeState === 'sabah' || PARTIES[partyId].homeState === 'sarawak' ? 'borneo' : 'peninsula',
+    zoom: 'state',
+    overlay: 'normal',
+    district: null,
+    built: [],
     inbox: ['flash-flood', 'developer-gift'],
     activeEvent: null,
     raidActive: true,
     raidSecondsLeft: 1 * 3600 + 45 * 60 + 12,
     builders: 2,
-    constructions: [{ buildingId: 'flood', secondsLeft: 3 * 3600 + 20 * 60, total: 4 * 3600 }],
+    constructions: [{ buildingId: 'flood', slot: 0, secondsLeft: 3 * 3600 + 20 * 60, total: 4 * 3600 }],
     quests: QUESTS.map((q) => ({ ...q })),
     toasts: [],
     hqOpen: false,
@@ -100,7 +113,9 @@ export type Action =
   | { type: 'tick' }
   | { type: 'collect' }
   | { type: 'select'; id: StateId }
-  | { type: 'setView'; view: MapView }
+  | { type: 'setZoom'; zoom: Zoom }
+  | { type: 'setOverlay'; overlay: Overlay }
+  | { type: 'selectDistrict'; id: string | null }
   | { type: 'openEvent'; id: string }
   | { type: 'choose'; index: number }
   | { type: 'closeEvent' }
@@ -168,8 +183,12 @@ export function reducer(s: GameState, a: Action): GameState {
     }
     case 'select':
       return { ...s, selected: a.id };
-    case 'setView':
-      return { ...s, view: a.view };
+    case 'setZoom':
+      return { ...s, zoom: a.zoom, selected: a.zoom === 'state' ? PARTIES[s.partyId].homeState : s.selected, district: null };
+    case 'setOverlay':
+      return { ...s, overlay: a.overlay };
+    case 'selectDistrict':
+      return { ...s, district: a.id === s.district ? null : a.id };
     case 'openEvent':
       return { ...s, activeEvent: { id: a.id, chosen: null } };
     case 'choose': {
@@ -194,9 +213,11 @@ export function reducer(s: GameState, a: Action): GameState {
       const b = BUILDINGS.find((x) => x.id === a.buildingId)!;
       if (s.constructions.length >= s.builders) return withToast(s, 'All contractors are busy.', 'bad');
       if (b.cost > s.treasury) return withToast(s, `Need RM ${b.cost}m to build ${b.name}.`, 'bad');
+      const slot = freeSlot(s, b.id);
+      if (slot < 0) return withToast(s, `No free plots left for ${b.name} in this state.`, 'bad');
       const total = 2 * 3600;
       return withToast(
-        { ...s, treasury: s.treasury - b.cost, constructions: [...s.constructions, { buildingId: b.id, secondsLeft: total, total }] },
+        { ...s, treasury: s.treasury - b.cost, constructions: [...s.constructions, { buildingId: b.id, slot, secondsLeft: total, total }] },
         `Construction started: ${b.name}`,
         'good',
       );
@@ -219,6 +240,13 @@ export function reducer(s: GameState, a: Action): GameState {
   }
 }
 
+/** First plot for this building type that is not built on or under construction. -1 if none. */
+export function freeSlot(s: GameState, buildingId: string) {
+  const slots = STATE_MAPS[PARTIES[s.partyId].homeState]?.slots[buildingId] ?? [];
+  const used = new Set([...s.built, ...s.constructions].filter((p) => p.buildingId === buildingId).map((p) => p.slot));
+  return slots.findIndex((_, i) => !used.has(i));
+}
+
 function completeBuild(s: GameState, c: Construction): GameState {
   const b = BUILDINGS.find((x) => x.id === c.buildingId)!;
   const quests = s.quests.map((q) =>
@@ -232,7 +260,7 @@ function completeBuild(s: GameState, c: Construction): GameState {
     industrial: { metrics: { gdpGrowth: 0.3, unemployment: -0.2, happiness: -1 } },
   };
   const next = applyEffects(
-    { ...s, quests, constructions: s.constructions.filter((x) => x !== c) },
+    { ...s, quests, constructions: s.constructions.filter((x) => x !== c), built: [...s.built, { buildingId: c.buildingId, slot: c.slot }] },
     gains[b.id] ?? {},
   );
   return withToast(next, `${b.name} complete!`, 'good');

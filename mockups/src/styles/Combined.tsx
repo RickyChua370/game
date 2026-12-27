@@ -1,7 +1,7 @@
 import { ACTIONS, EVENT, FEED, fmtMetric, LOCKED_METRICS, METRICS, metricOk, OVERLAYS, PLAYER, PPK, PPK_HOTSPOTS, PROBLEMS, QUESTS, RAID, RESOURCES, SITES } from '../content';
 import { isFuture, isUrbanRail, MAP, P, town, viewBox } from '../geo';
-import { Glyph, GlyphG } from '../Glyph';
-import { landmark, rng, settlement, Tree, type Drawable, type Palette } from '../iso';
+import { Glyph, GlyphG } from '../../../src/render/Glyph';
+import { landmark, rng, settlement, Tree, type Drawable, type Palette } from '../../../src/render/iso';
 import { NusantaraDefs } from './Nusantara';
 import './combined.css';
 

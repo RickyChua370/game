@@ -1,5 +1,6 @@
 import { PARTIES, type PartyId } from '../data/parties';
 import { STATES, type StateId } from '../data/states';
+import { HQ_LEVELS } from '../data/progression';
 import type { GameState } from './state';
 
 export type StateStatus =
@@ -58,3 +59,13 @@ export const TOWN_NAMES: Record<string, string> = {
   'melaka': 'Melaka', 'johor-bahru': 'Johor Bahru', 'kuching': 'Kuching', 'miri': 'Miri',
   'kota-kinabalu': 'Kota Kinabalu', 'sandakan': 'Sandakan', 'kemaman': 'Kemaman', 'muar': 'Muar',
 };
+
+/** The player's title. At HQ Level 3 it is the head of the home state's government. */
+export function roleTitle(g: GameState) {
+  const lvl = HQ_LEVELS.find((l) => l.level === g.hqLevel)!;
+  if (g.hqLevel !== 3) return lvl.role;
+  const home = PARTIES[g.partyId].homeState;
+  if (home === 'sarawak') return 'Premier of Sarawak';
+  if (home === 'sabah' || home === 'penang' || home === 'melaka') return `Ketua Menteri of ${STATES[home].name}`;
+  return `Menteri Besar of ${STATES[home].name}`;
+}

@@ -1,6 +1,6 @@
 import { ACTIONS, DISTRICT_STATS, EVENT, fmtMetric, LOCKED_METRICS, METRICS, metricOk, OVERLAYS, PLAYER, PPK, PPK_HOTSPOTS, PROBLEMS, QUESTS, RAID, RESOURCES, SITES } from '../content';
 import { isFuture, isUrbanRail, MAP, viewBox } from '../geo';
-import { Glyph, GlyphG } from '../Glyph';
+import { Glyph, GlyphG } from '../../../src/render/Glyph';
 import './nusantara.css';
 
 /** Songket-inspired diamond lattice and "pucuk rebung" (bamboo shoot) border, as reusable SVG patterns. */

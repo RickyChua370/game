@@ -1,6 +1,6 @@
 import { ACTIONS, DISTRICT_STATS, EVENT, FEED, fmtMetric, LOCKED_METRICS, METRICS, metricOk, OVERLAYS, PLAYER, PPK, PROBLEMS, QUESTS, RESOURCES, SITES } from '../content';
 import { isFuture, isUrbanRail, MAP, viewBox } from '../geo';
-import { Glyph, GlyphG } from '../Glyph';
+import { Glyph, GlyphG } from '../../../src/render/Glyph';
 import './editorial.css';
 
 const supportFill = (v: number) => `color-mix(in srgb, #C8102E ${Math.round(((v - 30) / 40) * 100)}%, #EFE9DC)`;
