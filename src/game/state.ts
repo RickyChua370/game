@@ -9,6 +9,8 @@ import type { StateId } from '../data/states';
 
 export type Zoom = 'country' | 'state';
 export type Overlay = 'normal' | 'support' | 'ppk' | 'flood';
+/** The one side menu that can be open at a time. */
+export type Panel = 'missions' | 'build' | 'inbox' | 'state';
 
 /** A building on the map: which type, and which plot it sits on. */
 export interface Placed {
@@ -52,6 +54,7 @@ export interface GameState {
   quests: Quest[];
   toasts: Toast[];
   hqOpen: boolean;
+  panel: Panel | null;
 }
 
 const START: Record<PartyId, {
@@ -106,6 +109,7 @@ export function initialState(partyId: PartyId): GameState {
     quests: QUESTS.map((q) => ({ ...q })),
     toasts: [],
     hqOpen: false,
+    panel: null,
   };
 }
 
@@ -125,6 +129,10 @@ export type Action =
   | { type: 'dismissToast'; id: number }
   | { type: 'toggleHq' }
   | { type: 'closeHq' }
+  | { type: 'togglePanel'; panel: Panel }
+  | { type: 'closePanel' }
+  | { type: 'escape' }
+  | { type: 'claimQuest'; id: string }
   | { type: 'setParty'; partyId: PartyId };
 
 let toastId = 0;
@@ -182,9 +190,13 @@ export function reducer(s: GameState, a: Action): GameState {
       return { ...s, treasury: s.treasury + amount, uncollected: s.uncollected - amount };
     }
     case 'select':
-      return { ...s, selected: a.id };
+      return { ...s, selected: a.id, panel: s.zoom === 'country' ? 'state' : s.panel };
     case 'setZoom':
-      return { ...s, zoom: a.zoom, selected: a.zoom === 'state' ? PARTIES[s.partyId].homeState : s.selected, district: null };
+      return {
+        ...s, zoom: a.zoom, district: null,
+        selected: a.zoom === 'state' ? PARTIES[s.partyId].homeState : s.selected,
+        panel: a.zoom === 'country' ? 'state' : s.panel === 'state' ? null : s.panel,
+      };
     case 'setOverlay':
       return { ...s, overlay: a.overlay };
     case 'selectDistrict':
@@ -235,6 +247,21 @@ export function reducer(s: GameState, a: Action): GameState {
       return { ...s, hqOpen: !s.hqOpen };
     case 'closeHq':
       return { ...s, hqOpen: false };
+    case 'togglePanel':
+      return { ...s, panel: s.panel === a.panel ? null : a.panel };
+    case 'closePanel':
+      return { ...s, panel: null };
+    case 'escape':
+      // Close the topmost layer only: event, then Party HQ, then the side menu.
+      if (s.activeEvent) return reducer(s, { type: 'closeEvent' });
+      if (s.hqOpen) return { ...s, hqOpen: false };
+      return { ...s, panel: null };
+    case 'claimQuest': {
+      const q = s.quests.find((x) => x.id === a.id);
+      if (!q || q.claimed || q.progress < q.goal) return s;
+      const next = applyEffects({ ...s, quests: s.quests.map((x) => (x === q ? { ...x, claimed: true } : x)) }, q.effects);
+      return withToast(next, `Reward claimed: ${q.reward}`, 'good');
+    }
     case 'setParty':
       return initialState(a.partyId);
   }

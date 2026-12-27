@@ -1,7 +1,8 @@
 import { PARTIES, type PartyId } from '../data/parties';
 import { STATES, type StateId } from '../data/states';
 import { HQ_LEVELS } from '../data/progression';
-import type { GameState } from './state';
+import { BUILDINGS } from '../data/buildings';
+import { freeSlot, type GameState } from './state';
 
 export type StateStatus =
   | { kind: 'governing' }
@@ -68,4 +69,20 @@ export function roleTitle(g: GameState) {
   if (home === 'sarawak') return 'Premier of Sarawak';
   if (home === 'sabah' || home === 'penang' || home === 'melaka') return `Ketua Menteri of ${STATES[home].name}`;
   return `Menteri Besar of ${STATES[home].name}`;
+}
+
+/**
+ * Red badge counts on the dock: things waiting for the player.
+ * build: idle contractors, counted only when something is affordable and has a free plot.
+ * missions: finished missions with an unclaimed reward.
+ * inbox: events waiting for a decision, including an active PPK raid.
+ */
+export function pending(g: GameState) {
+  const idle = g.builders - g.constructions.length;
+  const canBuild = BUILDINGS.some((b) => b.unlockLevel <= g.hqLevel && b.cost <= g.treasury && freeSlot(g, b.id) >= 0);
+  return {
+    build: canBuild ? idle : 0,
+    missions: g.quests.filter((q) => q.progress >= q.goal && !q.claimed).length,
+    inbox: g.inbox.length + (g.raidActive ? 1 : 0),
+  };
 }

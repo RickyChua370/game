@@ -13,13 +13,20 @@ Mock data only: no save, no real simulation yet.
 
 The game opens on your home state as a tilted 3D diorama built from real terrain, districts, highways, rail and rivers. Your buildings go into real locations, PPK raids appear as pins on the map, and overlays show support, PPK influence and flood risk. Click **Malaysia** in the breadcrumb to see the whole country, and click a state to zoom in.
 
-Diorama maps exist for the five home states: Selangor (Pakat Harap), Kelantan (Perikanan National), Johor (Baris National), Sarawak (GPS) and Sabah (GRS). Other states show a placeholder for now. Use **Preview start as** at the bottom left to switch party.
+The screen is kept simple:
+- **Always visible:** resources (top), the metrics that decide the next election plus PPK influence (left card), and the map.
+- **One click away:** the dock at the bottom right opens one menu at a time on the right: **Misi** (missions), **Bina** (build), **Peti Masuk** (inbox). **Details** on the left card opens the state's seats and facts. Press Esc or × to close.
+- **Red badges** on the dock count what is waiting: idle contractors with something affordable to build, finished missions to claim, and decisions in the inbox (including an active PPK raid).
+
+Everything fits in one screen with no scrolling, down to a 1366×768 laptop.
+
+Diorama maps exist for the five home states: Selangor (Pakat Harap), Kelantan (Perikanan National), Johor (Baris National), Sarawak (GPS) and Sabah (GRS). Other states show a placeholder for now. Use **Preview start as** at the top right to switch party.
 
 | | |
 |---|---|
-| ![Raid event](docs/screenshots/02-raid-event.png) | ![PPK overlay](docs/screenshots/04-ppk-overlay.png) |
-| ![Country view](docs/screenshots/05-country.png) | ![Party HQ](docs/screenshots/06-party-hq.png) |
-| ![Start as Perikanan National](docs/screenshots/07-start-perikanan.png) | ![Start as GPS](docs/screenshots/07-start-gps.png) |
+| ![Build menu](docs/screenshots/04-build-menu.png) | ![Missions](docs/screenshots/05-missions.png) |
+| ![Raid event](docs/screenshots/02-raid-event.png) | ![Country view](docs/screenshots/08-country.png) |
+| ![Start as Perikanan National](docs/screenshots/10-start-perikanan.png) | ![1366×640 laptop](docs/screenshots/11-laptop-1366x640.png) |
 
 ## Run
 
@@ -40,7 +47,7 @@ npm run build:states # regenerates src/data/states/*.json (needs Python with num
 - `src/data/states/*.json` are the diorama maps. Towns, landmarks and building slots are defined in `scripts/build-states.py`.
 - `src/game/state.ts` is the game state and reducer. `selectors.ts` derives state status, seats and text.
 - `src/render/` holds the shared diorama drawing code (isometric projection, terrain, buildings, icons). The game and the mockups both use it.
-- `src/components/` holds the UI: `StateDiorama` (state view), `CountryDiorama` (country view), `PanZoom`, top bar, side panels, action bar, modals.
+- `src/components/` holds the UI: `StateDiorama` (state view), `CountryDiorama` (country view), `PanZoom`, top bar, `SidePanels` (left vitals card and the right-hand menu), `ActionBar` (dock, overlays, breadcrumb), modals.
 - `mockups/` holds the design-direction mockups. `scripts/build-selangor.py` builds their Selangor map.
 
 ## Data and licences

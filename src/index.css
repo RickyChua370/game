@@ -21,6 +21,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
+body { overflow-y: hidden; }
 button, select { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 h2, h3, h4, p { margin: 0; }
