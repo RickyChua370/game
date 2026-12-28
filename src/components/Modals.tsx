@@ -1,8 +1,14 @@
 import type { Dispatch } from 'react';
 import { EVENTS, type Effects, type EventKind } from '../data/events';
 import { METRICS } from '../data/metrics';
+import { quarterName } from '../data/clock';
+import { COMPLAINTS, METHODS, type FixMethod } from '../data/level1';
+import { PARTIES, PARTY_LIST, type PartyId } from '../data/parties';
 import { HQ_LEVELS } from '../data/progression';
-import { fill, formatRM, TOWN_NAMES } from '../game/selectors';
+import { STATES } from '../data/states';
+import { complaintTitle, fillPlace, methodBlocked } from '../game/level1';
+import { fill, formatMonths, formatRM, TOWN_NAMES } from '../game/selectors';
+import { ReportView } from './SidePanels';
 import type { Action, GameState } from '../game/state';
 import { Glyph } from '../render/Glyph';
 import { House } from '../render/iso';
@@ -53,7 +59,7 @@ function EventArt({ kind }: { kind: EventKind }) {
 function EffectChips({ e }: { e: Effects }) {
   const chips: { text: string; good: boolean }[] = [];
   const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-  if (e.treasury) chips.push({ text: `Treasury ${e.treasury > 0 ? '+' : '−'}${formatRM(Math.abs(e.treasury))}`, good: e.treasury > 0 });
+  if (e.treasury) chips.push({ text: `Funds ${e.treasury > 0 ? '+' : '−'}${formatRM(Math.abs(e.treasury))}`, good: e.treasury > 0 });
   if (e.capital) chips.push({ text: `Political Capital ${sign(e.capital)}`, good: e.capital > 0 });
   for (const [id, d] of Object.entries(e.metrics ?? {})) {
     const def = METRICS.find((m) => m.id === id)!;
@@ -120,12 +126,12 @@ export function EventModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<A
 
 export function HqModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
   if (!g.hqOpen) return null;
-  const next = HQ_LEVELS.find((l) => l.level === g.hqLevel + 1);
   return (
     <div className="backdrop" onClick={() => dispatch({ type: 'toggleHq' })}>
-      <div className="dialog glass hq" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal aria-label="Party HQ">
+      <div className="dialog glass hq" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal aria-label="Party HQ levels">
         <div className="hq-head">
-          <div><small>Party HQ</small><h2>The road to Putrajaya</h2></div>
+          <small>Party HQ · {PARTIES[g.partyId].name}</small>
+          <h2>From branch to Putrajaya</h2>
           <button className="close" onClick={() => dispatch({ type: 'toggleHq' })} aria-label="Close"><Glyph name="close" size={14} stroke={2.4} /></button>
         </div>
         <ol className="ladder">
@@ -133,27 +139,162 @@ export function HqModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<Acti
             <li key={l.level} className={l.level < g.hqLevel ? 'done' : l.level === g.hqLevel ? 'current' : 'future'}>
               <span className="lv">{l.level}</span>
               <div>
-                <b>{l.title}</b> <small>{l.role}</small>
-                <div className="unlocks">{l.unlocks.join(' · ')}</div>
+                <b>{l.role}</b> <small>{l.title}</small>
+                <div className="unlocks">New: {[...l.newMetrics, l.newResource].join(' · ')}</div>
+                <div className="lesson">{l.lesson}</div>
               </div>
               {l.level > g.hqLevel && <Glyph name="lock" size={13} />}
             </li>
           ))}
         </ol>
-        {next?.cost && (
-          <div className="upgrade">
-            <div>
-              Upgrade to <b>Level {next.level}: {next.title}</b>
-              <div className="upgrade-cost">
-                <span><Glyph name="coin" size={13} /> {formatRM(next.cost.treasury)}</span>
-                <span><Glyph name="star" size={13} /> {next.cost.capital} PC</span>
-                <span>{next.cost.days} days</span>
-              </div>
-            </div>
-            <button className="btn green" onClick={() => dispatch({ type: 'toast', text: 'HQ upgrades come in the next prototype.' })}>Upgrade</button>
-          </div>
-        )}
+        <p className="hq-foot">You level up by finishing the goals for your level, at your own pace. The clock never decides it for you.</p>
       </div>
     </div>
+  );
+}
+
+/** One complaint, three ways to fix it. Each shows its cost, its delay and who wins or loses. */
+export function ComplaintModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
+  const c = g.complaints.find((x) => x.id === g.openComplaint);
+  if (!c) return null;
+  const def = COMPLAINTS[c.kind];
+  const close = () => dispatch({ type: 'closeComplaint' });
+  return (
+    <div className="backdrop" onClick={close}>
+      <div className="dialog glass complaint" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal aria-label={complaintTitle(c)}>
+        <div className="cm-head">
+          <span className="c-ic big"><Glyph name={def.glyph} size={24} /></span>
+          <div>
+            <small>Aduan · {def.malay}</small>
+            <h2>{complaintTitle(c)}</h2>
+          </div>
+          <button className="close" onClick={close} aria-label="Close"><Glyph name="close" size={14} stroke={2.4} /></button>
+        </div>
+        <div className="ev-body">
+          <p>{fillPlace(def.body, c.place)}{c.age > 0 && ` Reported ${c.age} quarter${c.age > 1 ? 's' : ''} ago.`}{c.escalated && ' It is getting worse.'}</p>
+          <div className="choices">
+            {(Object.keys(METHODS) as FixMethod[]).map((m) => {
+              const md = METHODS[m];
+              const blocked = methodBlocked(g, c, m);
+              return (
+                <button key={m} className="choice method" disabled={!!blocked} onClick={() => dispatch({ type: 'fix', id: c.id, method: m })}>
+                  <span className="m-main">
+                    <b>{md.label}</b>
+                    <small>{blocked ?? md.tradeOff}</small>
+                  </span>
+                  <span className="m-tags">
+                    <em>{m === 'contractor' ? <><Glyph name="coin" size={11} stroke={2.2} /> RM {def.cost}k</> : 'Free'}</em>
+                    <em><Glyph name="clock" size={11} stroke={2.2} /> {formatMonths(md.quarters)}</em>
+                    <em className="good"><Glyph name="heart" size={11} stroke={2.2} /> +{md.happiness}</em>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="dyk"><b>Did you know?</b> {def.didYouKnow}</div>
+          <small className="hint">The clock is paused while you decide.</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function LevelUpModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
+  if (!g.levelUpOpen) return null;
+  const lv = HQ_LEVELS.find((l) => l.level === g.hqLevel)!;
+  const town = TOWN_NAMES[PARTIES[g.partyId].homeTown];
+  return (
+    <div className="backdrop">
+      <div className="dialog glass levelup" role="dialog" aria-modal aria-label={`Level ${lv.level}`}>
+        <div className="lu-badge"><span>{lv.level}</span></div>
+        <div className="ev-body">
+          <small className="kicker">Level {lv.level} unlocked</small>
+          <h2>You are now the ADUN for {town}</h2>
+          <p>Residents saw you get things done. The party named you its candidate for the state seat, and you won. As an ADUN you sit in the state assembly (DUN).</p>
+          <ul className="lu-list">
+            <li><b>New numbers:</b> {lv.newMetrics.join(', ')}</li>
+            <li><b>New resource:</b> {lv.newResource}</li>
+            <li><b>Lesson:</b> {lv.lesson}</li>
+          </ul>
+          <div className="dyk"><b>Coming next.</b> Level 2 is the next milestone of this prototype. Until then your game is saved here and complaints keep coming in.</div>
+          <button className="btn green wide" onClick={() => dispatch({ type: 'closeLevelUp' })}>Continue</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const STARTS: Record<PartyId, { voters: string; challenge: string }> = {
+  pakat: { voters: 'Cost of living, traffic, water cuts', challenge: 'Rich but hard to please, weak rural base' },
+  baris: { voters: 'Jobs, wages, young voters', challenge: 'Reform without splitting the party' },
+  perikanan: { voters: 'Floods, clean water, income', challenge: 'Low revenue' },
+  gps: { voters: 'Rural roads, utilities, autonomy', challenge: 'Cannot reach Putrajaya alone' },
+  grs: { voters: 'Poverty, jobs, basic services', challenge: 'Fragile partners' },
+};
+
+/** First launch: pick a party, then a short welcome. */
+export function Intro({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
+  if (g.intro === 'pick') {
+    return (
+      <div className="backdrop intro">
+        <div className="dialog glass picker" role="dialog" aria-modal aria-label="Choose your party">
+          <div className="ev-body">
+            <small className="kicker">Malaysia 2050</small>
+            <h2>Choose your party</h2>
+            <p>Start as a local branch leader and work your way up to Putrajaya. All parties are fictional parodies.</p>
+            <div className="party-grid">
+              {PARTY_LIST.map((p) => (
+                <button key={p.id} className="party-card" onClick={() => dispatch({ type: 'newGame', partyId: p.id, seed: Math.floor(Math.random() * 2 ** 31) })}>
+                  <span className="party-logo" style={{ background: p.color }}>{p.short}</span>
+                  <span className="pc-text">
+                    <b>{p.name}</b>
+                    <small>{TOWN_NAMES[p.homeTown]}, {STATES[p.homeState].name}</small>
+                    <span className="pc-tag">{p.tagline}</span>
+                    <span className="pc-later">From Level 3: voters care about {STARTS[p.id].voters.toLowerCase()}. Challenge: {STARTS[p.id].challenge.toLowerCase()}.</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (g.intro !== 'welcome') return null;
+  const party = PARTIES[g.partyId];
+  const town = TOWN_NAMES[party.homeTown];
+  return (
+    <div className="backdrop intro">
+      <div className="dialog glass welcome" role="dialog" aria-modal aria-label="Welcome">
+        <div className="ev-body">
+          <small className="kicker">Level 1 · {party.name}</small>
+          <h2>Welcome, branch leader of {town}</h2>
+          <p>You run the {party.short} branch in {town}. You have a little money and two contractors, and residents have complaints. You can't fix everything at once.</p>
+          <ol className="how">
+            <li><Glyph name="alert" size={15} /> <span>Tap a <b>complaint</b> on the map, then choose how to fix it.</span></li>
+            <li><Glyph name="report" size={15} /> <span>Every 3 months a <b>report</b> explains why your numbers moved.</span></li>
+            <li><Glyph name="check" size={15} /> <span>Finish the <b>goals</b> on the left to become the ADUN.</span></li>
+          </ol>
+          <button className="btn green wide" onClick={() => dispatch({ type: 'startPlaying' })}>Start</button>
+          <small className="hint">Pause any time. Your game saves in this browser.</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The quarter report pops up without stopping the game. */
+export function ReportCard({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
+  const r = g.reports[0];
+  if (!g.showReport || !r) return null;
+  return (
+    <section className="report-card glass" aria-live="polite" aria-label="Quarter report">
+      <div className="rc-head">
+        <Glyph name="report" size={16} />
+        <b>{quarterName(r.quarter).long} report</b>
+        <button className="dr-close" onClick={() => dispatch({ type: 'dismissReport' })} aria-label="Close report"><Glyph name="close" size={14} stroke={2.4} /></button>
+      </div>
+      <ReportView report={r} />
+    </section>
   );
 }

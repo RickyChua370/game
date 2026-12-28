@@ -1,5 +1,8 @@
 // Who can build what follows the Ninth Schedule of the Federal Constitution:
 // List I (Federal), List II (State), List III (Concurrent).
+// Local government is State (List II). Housing, drainage and irrigation, and (since 2005, item 9D)
+// water supplies and services are Concurrent (List III). The federal water services law (WSIA 2006)
+// covers Peninsular Malaysia, Putrajaya and Labuan, not Sabah or Sarawak. Health and education are Federal.
 export type Jurisdiction = 'state' | 'concurrent' | 'federal';
 
 export interface BuildingDef {
@@ -17,11 +20,11 @@ export const BUILDINGS: BuildingDef[] = [
     effect: '+Happiness, fixes potholes and drains faster', unlockLevel: 2,
   },
   {
-    id: 'water', name: 'Water Treatment Plant', jurisdiction: 'state', cost: 60,
+    id: 'water', name: 'Water Treatment Plant', jurisdiction: 'concurrent', cost: 60,
     effect: '+Happiness, fewer water disruptions', unlockLevel: 3,
   },
   {
-    id: 'housing', name: 'Affordable Housing Scheme', jurisdiction: 'state', cost: 45,
+    id: 'housing', name: 'Affordable Housing Scheme', jurisdiction: 'concurrent', cost: 45,
     effect: '+Happiness, −Cost of living', unlockLevel: 3,
   },
   {

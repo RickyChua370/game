@@ -1,65 +1,125 @@
-// Captures game screenshots: node scripts/screenshot.mjs [out-dir]
+// Plays through Level 1 and captures screenshots: node scripts/screenshot.mjs [out-dir]
+// Uses ?tick=4 (4 s per quarter) so the run takes about a minute.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
 const out = process.argv[2] || 'screenshots';
 fs.mkdirSync(out, { recursive: true });
+const url = 'file://' + process.cwd() + '/dist/index.html?tick=4';
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-const shot = async (name, wait = 400) => {
+
+async function open(viewport) {
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(url);
+  await page.waitForTimeout(800);
+  return { ctx, page };
+}
+const shot = async (page, name, wait = 400) => {
   await page.waitForTimeout(wait);
   await page.screenshot({ path: `${out}/${name}.png` });
 };
+const dock = (page, label) => page.locator('.dock button', { hasText: label }).click();
+const closeReport = async (page) => { if (await page.locator('.report-card .dr-close').count()) await page.locator('.report-card .dr-close').click(); };
 
-await page.goto('file://' + process.cwd() + '/dist/index.html');
-await shot('01-state', 1500);
-
-// The raid pin sits inside a pan/zoom layer, so fire the click directly.
-await page.locator('.scene .pin.raid').dispatchEvent('click');
-await shot('02-raid-event');
-await page.locator('.choice').nth(1).click();
-await shot('03-raid-outcome');
-await page.getByRole('button', { name: 'Continue' }).click();
-const dock = (label) => page.locator('.dock button', { hasText: label }).click();
-
-// Build housing and fast-track the flood pond. That finishes the main mission.
-await dock('Bina');
-await shot('04-build-menu');
-await page.locator('.build-list button', { hasText: 'RM 45' }).click();
-await page.waitForTimeout(300);
-await page.locator('.construction .btn.blue').first().click();
-await page.waitForTimeout(800);
-
-await dock('Misi');
-await shot('05-missions');
-await page.locator('.q-reward .btn').first().click();
-await dock('Peti Masuk');
-await shot('06-inbox');
-await page.keyboard.press('Escape');
-
-await page.locator('.overlays button', { hasText: 'PPK influence' }).click();
-await shot('07-ppk-overlay', 500);
-await page.locator('.overlays button', { hasText: 'Normal' }).click();
-
-await page.locator('.crumb button', { hasText: 'Malaysia' }).click();
-await shot('08-country', 800);
-
-await dock('Party HQ');
-await shot('09-party-hq');
-await page.keyboard.press('Escape');
-
-for (const id of ['perikanan', 'gps']) {
-  await page.selectOption('.dev-switch select', id);
-  await shot(`10-start-${id}`, 900);
+/** Fix every open complaint with the first method that is available. */
+async function fixAll(page) {
+  await dock(page, 'Aduan');
+  for (let i = 0; i < 6; i++) {
+    const fix = page.locator('.complaints .btn', { hasText: 'Fix' }).first();
+    if (!(await fix.count())) break;
+    await fix.click();
+    const m = page.locator('.choice.method:not([disabled])').first();
+    if (await m.count()) await m.click();
+    else { await page.keyboard.press('Escape'); break; }
+  }
+  if (await page.locator('.drawer').count()) await dock(page, 'Aduan');
 }
 
-// A 1366×768 laptop screen minus the browser's own bars.
-await page.setViewportSize({ width: 1366, height: 640 });
-await page.selectOption('.dev-switch select', 'pakat');
-await shot('11-laptop-1366x640', 900);
+// ---- Desktop: first launch to Level 2 ----
+{
+  const { ctx, page } = await open({ width: 1440, height: 900 });
+  await shot(page, '01-choose-party');
+  await page.locator('.party-card').first().click();
+  await shot(page, '02-welcome');
+  await page.locator('.welcome .btn').click();
+  await shot(page, '03-level1', 900);
+
+  await page.locator('.scene .pin').first().dispatchEvent('click');
+  await shot(page, '04-complaint');
+  await page.locator('.choice.method:not([disabled])').first().click();
+  await dock(page, 'Aduan');
+  await shot(page, '05-aduan');
+  await dock(page, 'Aduan');
+
+  await page.locator('.report-card').waitFor({ timeout: 10000 });
+  await shot(page, '06-quarter-report', 300);
+  await closeReport(page);
+
+  await dock(page, 'Butiran');
+  await shot(page, '07-details');
+  await dock(page, 'Butiran');
+
+  // Play until the goals are done.
+  for (let q = 0; q < 14 && !(await page.locator('.level-btn').count()); q++) {
+    await closeReport(page);
+    await fixAll(page);
+    await page.waitForTimeout(2000);
+  }
+  await closeReport(page);
+  await shot(page, '08-goals-done');
+  await page.locator('.level-btn').click();
+  await shot(page, '09-level-up');
+  await page.locator('.levelup .btn').click();
+
+  await page.locator('.dock button', { hasText: 'Party HQ' }).click();
+  await shot(page, '10-party-hq');
+  await page.keyboard.press('Escape');
+
+  // Saved: a reload resumes paused at Level 2.
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await shot(page, '11-reloaded', 900);
+  const level = await page.locator('.party-logo i').textContent();
+  if (level !== '2') errors.push(`after reload expected level 2, got ${level}`);
+
+  // The old Level 3 screen is still reachable from the menu.
+  await page.locator('.menu-btn').click();
+  await page.locator('.menu button', { hasText: 'Level 3 prototype' }).click();
+  await shot(page, '12-prototype', 900);
+  await page.locator('.crumb button', { hasText: 'Malaysia' }).click();
+  await shot(page, '13-country', 800);
+  await ctx.close();
+}
+
+// ---- Phone: 390 × 844 portrait ----
+{
+  const { ctx, page } = await open({ width: 390, height: 844 });
+  await page.locator('.party-card').nth(2).click();
+  await page.locator('.welcome .btn').click();
+  await shot(page, '14-phone-level1', 900);
+  await page.locator('.scene .pin').first().dispatchEvent('click');
+  await shot(page, '15-phone-complaint');
+  await page.locator('.choice.method:not([disabled])').first().click();
+  await dock(page, 'Aduan');
+  await shot(page, '16-phone-aduan');
+  await dock(page, 'Aduan');
+  await page.locator('.report-card').waitFor({ timeout: 10000 });
+  await shot(page, '17-phone-report', 300);
+  await ctx.close();
+}
+
+// ---- Laptop: 1366 × 640 (browser bars take the rest) ----
+{
+  const { ctx, page } = await open({ width: 1366, height: 640 });
+  await page.locator('.party-card').nth(3).click();
+  await page.locator('.welcome .btn').click();
+  await shot(page, '18-laptop-1366x640', 900);
+  await ctx.close();
+}
 
 console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no console errors');
 await browser.close();

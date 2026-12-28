@@ -27,6 +27,8 @@ export interface StateInfo {
   /** Show a marker dot instead of relying on the (tiny) shape. */
   marker?: boolean;
   revenueNote: string;
+  /** Real statistics, each with its source and year. */
+  realStats?: { label: string; value: string; source: string }[];
 }
 
 // Seat counts: DUN per state constitution as of the latest state elections;
@@ -56,6 +58,10 @@ export const STATES: Record<StateId, StateInfo> = {
     id: 'kelantan', name: 'Kelantan', kind: 'state', region: 'peninsula', capital: 'Kota Bharu',
     dunSeats: 45, parlSeats: 14, startingHolder: 'perikanan',
     revenueNote: 'Low own-revenue state. Long-running oil royalty dispute with Putrajaya.',
+    realStats: [
+      { label: 'Absolute poverty', value: '11.5%', source: 'DOSM, 2024' },
+      { label: 'Treated water coverage', value: '73.9%', source: 'Auditor-General\'s Report 2/2024' },
+    ],
   },
   terengganu: {
     id: 'terengganu', name: 'Terengganu', kind: 'state', region: 'peninsula', capital: 'Kuala Terengganu',
@@ -71,6 +77,7 @@ export const STATES: Record<StateId, StateInfo> = {
     id: 'selangor', name: 'Selangor', kind: 'state', region: 'peninsula', capital: 'Shah Alam',
     dunSeats: 56, parlSeats: 22, startingHolder: 'pakat', labelAt: [176, 338],
     revenueNote: 'Richest state economy. Land premiums, quit rent, sand royalties.',
+    realStats: [{ label: 'Median monthly household income', value: 'RM 10,726', source: 'DOSM, 2024' }],
   },
   'kuala-lumpur': {
     id: 'kuala-lumpur', name: 'Kuala Lumpur', kind: 'federal-territory', region: 'peninsula',
@@ -96,6 +103,7 @@ export const STATES: Record<StateId, StateInfo> = {
     id: 'johor', name: 'Johor', kind: 'state', region: 'peninsula', capital: 'Johor Bahru',
     dunSeats: 56, parlSeats: 26, startingHolder: 'baris',
     revenueNote: 'Linked to Singapore. Land premiums, data centres, ports.',
+    realStats: [{ label: 'Median monthly household income', value: 'RM 7,712', source: 'DOSM, 2024' }],
   },
   labuan: {
     id: 'labuan', name: 'Labuan', kind: 'federal-territory', region: 'borneo',
@@ -106,6 +114,7 @@ export const STATES: Record<StateId, StateInfo> = {
     id: 'sabah', name: 'Sabah', kind: 'state', region: 'borneo', capital: 'Kota Kinabalu',
     dunSeats: 73, parlSeats: 25, startingHolder: 'grs', labelAt: [1180, 200],
     revenueNote: 'Oil, gas and palm oil. MA63 special rights. Highest poverty rate.',
+    realStats: [{ label: 'Absolute poverty', value: '17.7%', source: 'DOSM, 2024' }],
   },
   sarawak: {
     id: 'sarawak', name: 'Sarawak', kind: 'state', region: 'borneo', capital: 'Kuching',

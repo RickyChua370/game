@@ -2,7 +2,7 @@ import { PARTIES, type PartyId } from '../data/parties';
 import { STATES, type StateId } from '../data/states';
 import { HQ_LEVELS } from '../data/progression';
 import { BUILDINGS } from '../data/buildings';
-import { freeSlot, type GameState } from './state';
+import { freeContractors, freeSlot, type GameState } from './state';
 
 export type StateStatus =
   | { kind: 'governing' }
@@ -36,13 +36,16 @@ export function seatSplit(g: GameState, id: StateId) {
   };
 }
 
-export const formatRM = (m: number) => `RM ${m >= 1000 ? (m / 1000).toFixed(2) + 'b' : m.toFixed(m < 100 ? 1 : 0) + 'm'}`;
+/** Money is stored in RM million. Small amounts show in thousands (RM 12k). */
+export const formatRM = (m: number) => {
+  if (Math.abs(m) < 1) return `RM ${Math.round(m * 1000)}k`;
+  return `RM ${m >= 1000 ? (m / 1000).toFixed(2) + 'b' : m.toFixed(m < 100 ? 1 : 0) + 'm'}`;
+};
 
-export const formatClock = (sec: number) => {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(s).padStart(2, '0')}s`;
+/** A time in quarters, shown in months: "about 2 months". */
+export const formatMonths = (quarters: number) => {
+  const months = Math.max(1, Math.ceil(quarters * 3 - 0.05));
+  return `${months} mo`;
 };
 
 export const fill = (text: string, g: GameState, towns: Record<string, string>) => {
@@ -61,9 +64,12 @@ export const TOWN_NAMES: Record<string, string> = {
   'kota-kinabalu': 'Kota Kinabalu', 'sandakan': 'Sandakan', 'kemaman': 'Kemaman', 'muar': 'Muar',
 };
 
-/** The player's title. At HQ Level 3 it is the head of the home state's government. */
+/** The player's title. At Level 3 it is the head of the home state's government. */
 export function roleTitle(g: GameState) {
   const lvl = HQ_LEVELS.find((l) => l.level === g.hqLevel)!;
+  const town = TOWN_NAMES[PARTIES[g.partyId].homeTown];
+  if (g.hqLevel === 1) return `Branch leader, ${town}`;
+  if (g.hqLevel === 2) return `ADUN for ${town}`;
   if (g.hqLevel !== 3) return lvl.role;
   const home = PARTIES[g.partyId].homeState;
   if (home === 'sarawak') return 'Premier of Sarawak';
@@ -73,16 +79,14 @@ export function roleTitle(g: GameState) {
 
 /**
  * Red badge counts on the dock: things waiting for the player.
+ * aduan: complaints nobody is working on. inbox: unread reports and events waiting for a decision.
  * build: idle contractors, counted only when something is affordable and has a free plot.
- * missions: finished missions with an unclaimed reward.
- * inbox: events waiting for a decision, including an active PPK raid.
  */
 export function pending(g: GameState) {
-  const idle = g.builders - g.constructions.length;
+  if (g.mode === 'campaign') {
+    return { aduan: g.complaints.filter((c) => !c.job).length, build: 0, inbox: g.unread };
+  }
+  const idle = freeContractors(g);
   const canBuild = BUILDINGS.some((b) => b.unlockLevel <= g.hqLevel && b.cost <= g.treasury && freeSlot(g, b.id) >= 0);
-  return {
-    build: canBuild ? idle : 0,
-    missions: g.quests.filter((q) => q.progress >= q.goal && !q.claimed).length,
-    inbox: g.inbox.length + (g.raidActive ? 1 : 0),
-  };
+  return { aduan: 0, build: canBuild ? idle : 0, inbox: g.inbox.length + (g.raidActive ? 1 : 0) + g.unread };
 }
