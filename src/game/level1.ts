@@ -6,6 +6,7 @@ import {
 import { PARTIES } from '../data/parties';
 import { applyEffects, clamp, freeContractors, withToast, type Complaint, type GameState } from './core';
 import { nextRandom } from './rng';
+import { tutorialBlock } from './story';
 
 export const homeState = (s: Pick<GameState, 'partyId'>) => PARTIES[s.partyId].homeState;
 export const agencyOf = (s: GameState, kind: ComplaintKind) => agencyFor(kind, homeState(s));
@@ -46,6 +47,8 @@ const slowChannel = (m: FixMethod) => m === 'council' || m === 'agency';
 /** Why a method can't be used right now, or null if it can. */
 export function methodBlocked(s: GameState, c: Complaint, m: FixMethod): string | null {
   if (c.job) return 'Already being fixed.';
+  const tutorial = tutorialBlock(s, c, m);
+  if (tutorial) return tutorial;
   const def = COMPLAINTS[c.kind];
   if (!methodsFor(c.kind).includes(m)) {
     return def.scope === 'outside' ? def.notYours : 'This one is within your power. Fix it yourself.';

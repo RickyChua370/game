@@ -4,6 +4,10 @@ import { PARTY_LIST } from '../data/parties';
 import { freeContractors, type Complaint, type GameState } from './core';
 import { levelReady, methodBlocked } from './level1';
 import { parseSave, serialize, SAVE_VERSION } from './save';
+import { OPENING, SPEECH, TUTORIAL } from '../data/story';
+import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
+import { TAPE_PAGES } from './story';
+import { goalStatus, regionsFair, updateVision } from './vision';
 import { advanceTime, newCampaign, newPrototype, reducer, type Action } from './state';
 
 const T = 45;
@@ -244,12 +248,21 @@ describe('save', () => {
     delete old.state.recentKinds;
     delete old.state.stats.escalatedFixed;
     delete old.state.usedThisQuarter.rep;
+    delete old.state.story;
+    delete old.state.lang;
+    delete old.state.playerName;
+    delete old.state.visionDone;
+    old.state.intro = 'welcome';
     const r = parseSave(JSON.stringify(old), T);
     expect(r.status).toBe('ok');
     if (r.status !== 'ok') return;
     expect(r.state.stats.escalatedFixed).toBe(0);
     expect(r.state.usedThisQuarter.rep).toBe(false);
     expect(r.state.recentKinds).toEqual([]);
+    expect(r.state.story.phase).toBe('done');
+    expect(r.state.intro).toBeNull();
+    expect(r.state.lang).toBe('en');
+    expect(r.state.visionDone).toEqual([]);
     const later = quarters(reducer(r.state, { type: 'togglePause' }), 3);
     expect(later.clock.quarter).toBe(4);
     expect(Number.isFinite(later.metrics.happiness)).toBe(true);
@@ -259,6 +272,109 @@ describe('save', () => {
     expect(parseSave(JSON.stringify({ version: SAVE_VERSION + 1, state: {} }), T).status).toBe('outdated');
     expect(parseSave('{oops', T).status).toBe('outdated');
     expect(parseSave(null, T).status).toBe('none');
+  });
+});
+
+describe('story', () => {
+  const fresh = () => newCampaign('pakat', T, 1, '  Siti   Aminah  ');
+  const through = (s: GameState, n: number) => Array.from({ length: n }).reduce<GameState>((x) => reducer(x, { type: 'storyNext' }), s);
+  const byKind = (s: GameState, kind: string) => s.complaints.find((c) => c.kind === kind)!.id;
+
+  it('a new game opens on the story with the clock held', () => {
+    const s = fresh();
+    expect(s.playerName).toBe('Siti Aminah');
+    expect(s.story.phase).toBe('opening');
+    expect(advanceTime(s, T * 3).clock.quarter).toBe(0);
+    expect(run(s, { type: 'togglePause' }).clock.paused).toBe(true);
+  });
+
+  it('the opening leads to the tutorial; skipping goes straight there', () => {
+    expect(through(fresh(), OPENING.length).story.phase).toBe('tutorial');
+    expect(run(fresh(), { type: 'storySkip' }).story.phase).toBe('tutorial');
+  });
+
+  it('the tutorial asks for gotong-royong, then a contractor, then listening', () => {
+    let s = run(fresh(), { type: 'storySkip' });
+    const drain = s.complaints.find((c) => c.kind === 'drain')!;
+    expect(methodBlocked(s, drain, 'contractor')).toMatch(/Mak Som/);
+    expect(run(s, { type: 'openComplaint', id: byKind(s, 'pothole') }).openComplaint).toBeNull();
+    s = run(s, { type: 'openComplaint', id: drain.id }, { type: 'fix', id: drain.id, method: 'gotong' });
+    expect(s.story.step).toBe(1);
+    s = run(s, { type: 'fix', id: byKind(s, 'pothole'), method: 'contractor' });
+    expect(s.story.step).toBe(2);
+    s = run(s, { type: 'togglePanel', panel: 'aduan' });
+    expect(s.story.step).toBe(3);
+    s = run(s, { type: 'fix', id: byKind(s, 'rubbish'), method: 'council' });
+    expect(s.story.phase).toBe('tape');
+    expect(s.clock.paused).toBe(true);
+    expect(TUTORIAL.map((t) => t.n)).toEqual([1, 2, 3, 3]);
+  });
+
+  it('the tape ends with the clock running and Mak Som pointing at the goals', () => {
+    let s = run(fresh(), { type: 'storySkip' }, { type: 'storySkip' });
+    expect(s.story.phase).toBe('tape');
+    s = through(s, TAPE_PAGES);
+    expect(s.story.phase).toBe('done');
+    expect(s.clock.paused).toBe(false);
+    expect(s.coach?.id).toBe('start');
+    expect(TAPE_PAGES).toBe(SPEECH.length + 2);
+  });
+
+  it('replaying the tape pauses the game and returns to it', () => {
+    let s = run(start(), { type: 'playTape' });
+    expect(s.story.replay).toBe(true);
+    expect(advanceTime(s, T).clock.quarter).toBe(0);
+    s = run(s, { type: 'storySkip' });
+    expect(s.story.replay).toBe(false);
+    expect(s.story.phase).toBe('done');
+  });
+
+  it('coach lines come once each, and struggles bring a Tok Harun story', () => {
+    let s = run(start(), { type: 'togglePanel', panel: 'vision' });
+    expect(s.coach?.id).toBe('firstVision');
+    s = run(s, { type: 'dismissCoach' }, { type: 'togglePanel', panel: 'vision' }, { type: 'togglePanel', panel: 'vision' });
+    expect(s.coach).toBeNull();
+    const sad = run({ ...s, metrics: { ...s.metrics, happiness: 30 } }, { type: 'toast', text: 'x' });
+    expect(sad.coach?.id).toBe('struggle');
+    expect(sad.coach?.lines.length).toBeLessThanOrEqual(2);
+    const again = run({ ...sad, coach: null }, { type: 'toast', text: 'y' });
+    expect(again.coach).toBeNull();
+  });
+
+  it('BM text exists for every opening scene', () => {
+    for (const sc of OPENING) expect(sc.text.ms.length).toBeGreaterThan(10);
+    expect(run(fresh(), { type: 'setLang', lang: 'ms' }).lang).toBe('ms');
+  });
+});
+
+describe('Vision 2050', () => {
+  it('all five goals are locked at Level 1', () => {
+    for (const v of VISION_GOALS) expect(goalStatus(start(), v).score).toBeNull();
+  });
+
+  it('corruption partly measures goal 4 from Level 2', () => {
+    const s = { ...start(), hqLevel: 2 };
+    const st = goalStatus(s, VISION_GOALS.find((v) => v.id === 'trust')!);
+    expect(st.score).toBe(100 - s.metrics.corruption);
+    expect(st.complete).toBe(false);
+  });
+
+  it('a complete goal is fulfilled after holding 80+ for 4 quarters', () => {
+    const goal: VisionGoal = { ...VISION_GOALS[3], measures: [{ label: 'Corruption', unlockLevel: 1, metric: { id: 'corruption', best: 0, worst: 100 } }] };
+    let s: GameState = { ...start(), metrics: { ...start().metrics, corruption: 10 } };
+    for (let q = 0; q < VISION.holdQuarters - 1; q++) s = updateVision(s, [goal]);
+    expect(s.visionDone).toEqual([]);
+    s = updateVision({ ...s, metrics: { ...s.metrics, corruption: 30 } }, [goal]);
+    expect(s.visionStreak.trust).toBe(0);
+    for (let q = 0; q < VISION.holdQuarters; q++) s = updateVision({ ...s, metrics: { ...s.metrics, corruption: 10 } }, [goal]);
+    expect(s.visionDone).toEqual(['trust']);
+  });
+
+  it('goal 5 also needs fair regions', () => {
+    expect(regionsFair([70, 80, 75])).toBe(true);
+    expect(regionsFair([59, 70])).toBe(false);
+    expect(regionsFair([62, 80])).toBe(false);
+    expect(regionsFair(null)).toBe(false);
   });
 });
 

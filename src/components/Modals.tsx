@@ -1,4 +1,4 @@
-import type { Dispatch } from 'react';
+import { useRef, useState, type Dispatch } from 'react';
 import { EVENTS, type Effects, type EventKind } from '../data/events';
 import { METRICS } from '../data/metrics';
 import { quarterName } from '../data/clock';
@@ -9,6 +9,10 @@ import { STATES } from '../data/states';
 import { agencyOf, complaintTitle, fillPlace, homeState, methodBlocked } from '../game/level1';
 import { fill, formatMonths, formatRM, TOWN_NAMES } from '../game/selectors';
 import { ReportView } from './SidePanels';
+import { LangToggle } from './Story';
+import { ZUL_LEVEL_UP } from '../data/story';
+import { storyText, tutorialTarget } from '../game/story';
+import { Portrait } from '../render/StoryArt';
 import type { Action, GameState } from '../game/state';
 import { Glyph } from '../render/Glyph';
 import { House } from '../render/iso';
@@ -164,6 +168,7 @@ export function ComplaintModal({ g, dispatch }: { g: GameState; dispatch: Dispat
   const def = COMPLAINTS[c.kind];
   const state = homeState(g);
   const outside = def.scope === 'outside';
+  const tut = tutorialTarget(g).method;
   const close = () => dispatch({ type: 'closeComplaint' });
   return (
     <div className="backdrop" onClick={close}>
@@ -189,7 +194,7 @@ export function ComplaintModal({ g, dispatch }: { g: GameState; dispatch: Dispat
               const md = METHODS[m];
               const blocked = methodBlocked(g, c, m);
               return (
-                <button key={m} className={`choice method ${m}`} disabled={!!blocked} onClick={() => dispatch({ type: 'fix', id: c.id, method: m })}>
+                <button key={m} className={`choice method ${m} ${m === tut ? 'tut' : ''}`} disabled={!!blocked} onClick={() => dispatch({ type: 'fix', id: c.id, method: m })}>
                   <span className="m-main">
                     <b>{methodText(c.kind, state, md.label)}</b>
                     <small>{blocked ?? methodText(c.kind, state, md.tradeOff)}</small>
@@ -232,6 +237,10 @@ export function LevelUpModal({ g, dispatch }: { g: GameState; dispatch: Dispatch
             <li><b>New resource:</b> {lv.newResource}</li>
             <li><b>Lesson:</b> {lv.lesson}</li>
           </ul>
+          <div className="say lu-zul">
+            <Portrait who="zul" size={40} />
+            <div><small>Zul</small><q>{storyText(g, ZUL_LEVEL_UP)}</q></div>
+          </div>
           <div className="dyk"><b>Coming next.</b> Level 2 is the next milestone of this prototype. Until then your game is saved here and complaints keep coming in.</div>
           <button className="btn green wide" onClick={() => dispatch({ type: 'closeLevelUp' })}>Continue</button>
         </div>
@@ -249,50 +258,47 @@ const STARTS: Record<PartyId, { voters: string; challenge: string }> = {
 };
 
 /** First launch: pick a party, then a short welcome. */
+/** New game: type your name and choose a party. The story starts after this. */
 export function Intro({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
-  if (g.intro === 'pick') {
-    return (
-      <div className="backdrop intro">
-        <div className="dialog glass picker" role="dialog" aria-modal aria-label="Choose your party">
-          <div className="ev-body">
-            <small className="kicker">Malaysia 2050</small>
-            <h2>Choose your party</h2>
-            <p>Start as a local branch leader and work your way up to Putrajaya. All parties are fictional parodies.</p>
-            <div className="party-grid">
-              {PARTY_LIST.map((p) => (
-                <button key={p.id} className="party-card" onClick={() => dispatch({ type: 'newGame', partyId: p.id, seed: Math.floor(Math.random() * 2 ** 31) })}>
-                  <span className="party-logo" style={{ background: p.color }}>{p.short}</span>
-                  <span className="pc-text">
-                    <b>{p.name}</b>
-                    <small>{TOWN_NAMES[p.homeTown]}, {STATES[p.homeState].name}</small>
-                    <span className="pc-tag">{p.tagline}</span>
-                    <span className="pc-later">From Level 3: voters care about {STARTS[p.id].voters.toLowerCase()}. Challenge: {STARTS[p.id].challenge.toLowerCase()}.</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (g.intro !== 'welcome') return null;
-  const party = PARTIES[g.partyId];
-  const town = TOWN_NAMES[party.homeTown];
+  const [name, setName] = useState(g.playerName);
+  const [missing, setMissing] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  if (g.intro !== 'pick') return null;
+  const pick = (partyId: PartyId) => {
+    if (!name.trim()) { setMissing(true); input.current?.focus(); return; }
+    dispatch({ type: 'newGame', partyId, name, seed: Math.floor(Math.random() * 2 ** 31) });
+  };
   return (
     <div className="backdrop intro">
-      <div className="dialog glass welcome" role="dialog" aria-modal aria-label="Welcome">
+      <div className="dialog glass picker" role="dialog" aria-modal aria-label="New game">
         <div className="ev-body">
-          <small className="kicker">Level 1 · {party.name}</small>
-          <h2>Welcome, branch leader of {town}</h2>
-          <p>You run the {party.short} branch in {town}. You have a little money and two contractors, and residents have complaints. You can't fix everything at once.</p>
-          <ol className="how">
-            <li><Glyph name="alert" size={15} /> <span>Tap a <b>complaint</b> on the map. Fix it yourself, or <b>escalate</b> it if it is another authority's job.</span></li>
-            <li><Glyph name="report" size={15} /> <span>Every 3 months a <b>report</b> explains why your numbers moved.</span></li>
-            <li><Glyph name="check" size={15} /> <span>Finish the <b>goals</b> on the left to become the ADUN.</span></li>
-          </ol>
-          <button className="btn green wide" onClick={() => dispatch({ type: 'startPlaying' })}>Start</button>
-          <small className="hint">Pause any time. Your game saves in this browser.</small>
+          <div className="story-top">
+            <small className="kicker">Malaysia 2050</small>
+            <LangToggle g={g} dispatch={dispatch} />
+          </div>
+          <h2>Who are you?</h2>
+          <p>You start as a local branch leader and work your way up to Putrajaya. All parties are fictional parodies.</p>
+          <label className={`name-field ${missing ? 'missing' : ''}`}>
+            <span>Your name</span>
+            <input ref={input} value={name} maxLength={20} placeholder="Type your name" autoComplete="off"
+              onChange={(e) => { setName(e.target.value); setMissing(false); }} />
+            {missing && <small role="alert">Type your name first, then choose a party.</small>}
+          </label>
+          <small className="pick-label">Choose your party</small>
+          <div className="party-grid">
+            {PARTY_LIST.map((p) => (
+              <button key={p.id} className="party-card" onClick={() => pick(p.id)}>
+                <span className="party-logo" style={{ background: p.color }}>{p.short}</span>
+                <span className="pc-text">
+                  <b>{p.name}</b>
+                  <small>{TOWN_NAMES[p.homeTown]}, {STATES[p.homeState].name}</small>
+                  <span className="pc-tag">{p.tagline}</span>
+                  <span className="pc-later">From Level 3: voters care about {STARTS[p.id].voters.toLowerCase()}. Challenge: {STARTS[p.id].challenge.toLowerCase()}.</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <small className="hint">EN/BM switches the story text. Your game saves in this browser.</small>
         </div>
       </div>
     </div>

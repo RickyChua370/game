@@ -2,6 +2,7 @@ import { memo, useMemo, type Dispatch, type ReactNode } from 'react';
 import { BUILDINGS } from '../data/buildings';
 import { PARTIES } from '../data/parties';
 import { BUILDING_KIND, districtStats, townAt, type StateMap } from '../data/stateMaps';
+import { tutorialTarget } from '../game/story';
 import { COMPLAINTS, SPOT_COUNT, type ComplaintKind, type FixMethod } from '../data/level1';
 import { complaintTitle } from '../game/level1';
 import { formatMonths, formatRM, TOWN_NAMES } from '../game/selectors';
@@ -248,6 +249,7 @@ const JOB_GLYPH: Record<FixMethod, string> = { contractor: 'hardhat', council: '
 /** Level 1 markers: complaint pins, and the job under way at each one. */
 function ComplaintMarkers({ g, spots, dispatch }: { g: GameState; spots: Pt2[]; dispatch: Dispatch<Action> }) {
   const ms = useMarkerScale();
+  const pointAt = tutorialTarget(g).complaint ?? g.coach?.complaint;
   return (
     <g>
       {g.complaints.map((c) => {
@@ -256,7 +258,7 @@ function ComplaintMarkers({ g, spots, dispatch }: { g: GameState; spots: Pt2[]; 
         const def = COMPLAINTS[c.kind];
         if (!c.job) {
           return (
-            <Pin key={c.id} at={at} ms={ms} glyph={def.glyph} tone={`${KIND_TONE[c.kind]} ${c.escalated ? 'worse' : ''}`}
+            <Pin key={c.id} at={at} ms={ms} glyph={def.glyph} tone={`${KIND_TONE[c.kind]} ${c.escalated ? 'worse' : ''} ${c.id === pointAt ? 'tut' : ''}`}
               label={`${complaintTitle(c)}. Tap to ${def.scope === 'outside' ? 'escalate' : 'fix'}.`} caption={def.short}
               onClick={() => dispatch({ type: 'openComplaint', id: c.id })} />
           );

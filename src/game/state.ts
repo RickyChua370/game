@@ -12,6 +12,9 @@ import {
   type Construction, type GameState, type Overlay, type Panel, type Toast, type Zoom,
 } from './core';
 import { endQuarterL1, fixComplaint, fundraiser, latchGoals, levelReady, progressJobs, startingComplaints } from './level1';
+import type { Lang } from '../data/story';
+import { afterAction, guardOpen, newStory, playTape, storyNext, storySkip } from './story';
+import { updateVision } from './vision';
 
 export * from './core';
 
@@ -20,9 +23,14 @@ const BASE_METRICS: Record<MetricId, number> = {
   happiness: L1.startHappiness, corruption: 35, unemployment: 3.4, gdpGrowth: 4.5, inflation: 2.0, cohesion: 60, debt: 64, ringgit: 4.4,
 };
 
-function common(partyId: PartyId, tickSeconds: number, seed: number) {
+function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', lang: Lang = 'en') {
   return {
     partyId,
+    playerName: cleanName(name),
+    lang,
+    coach: null,
+    visionStreak: {},
+    visionDone: [],
     capitalCap: 100,
     selected: PARTIES[partyId].homeState,
     zoom: 'state' as Zoom,
@@ -50,10 +58,14 @@ function common(partyId: PartyId, tickSeconds: number, seed: number) {
   };
 }
 
-/** A new game: Level 1, Party Branch leader in the party's home town. */
-export function newCampaign(partyId: PartyId, tickSeconds = CLOCK.tickSeconds, seed = 20260101): GameState {
+/** Trim and shorten a typed name. React escapes it when shown. */
+export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 20);
+
+/** A new game: the opening story, then Level 1 as Party Branch leader in the party's home town. */
+export function newCampaign(partyId: PartyId, tickSeconds = CLOCK.tickSeconds, seed = 20260101, name = '', lang: Lang = 'en'): GameState {
   const s: GameState = {
-    ...common(partyId, tickSeconds, seed),
+    ...common(partyId, tickSeconds, seed, name, lang),
+    story: newStory('opening'),
     mode: 'campaign',
     hqLevel: 1,
     treasury: k(L1.startFunds),
@@ -72,7 +84,7 @@ export function newCampaign(partyId: PartyId, tickSeconds = CLOCK.tickSeconds, s
     quests: [],
     complaints: startingComplaints(),
     quarterStart: {},
-    intro: 'welcome',
+    intro: null,
   };
   return { ...s, quarterStart: snapshot(s) };
 }
@@ -109,6 +121,7 @@ export function newPrototype(partyId: PartyId, tickSeconds = CLOCK.tickSeconds):
     complaints: [],
     quarterStart: {},
     intro: null,
+    story: newStory('done'),
     clock: { quarter: 0, elapsed: 0, speed: 1, paused: false, tickSeconds },
   };
   return { ...s, quarterStart: snapshot(s) };
@@ -145,13 +158,21 @@ export type Action =
   | { type: 'hideReport' }
   | { type: 'toggleMenu' }
   | { type: 'showPicker' }
-  | { type: 'newGame'; partyId: PartyId; seed: number }
+  | { type: 'newGame'; partyId: PartyId; seed: number; name?: string }
+  | { type: 'setLang'; lang: Lang }
+  | { type: 'storyNext' }
+  | { type: 'storySkip' }
+  | { type: 'playTape' }
+  | { type: 'dismissCoach' }
   | { type: 'startPlaying' }
   | { type: 'loadPrototype'; partyId: PartyId }
   | { type: 'loadState'; state: GameState }
   | { type: 'escape' };
 
 export const FAST_TRACK_COST = 5;
+
+/** The opening and the tutorial happen before the clock starts. */
+const storyHoldsClock = (s: GameState) => s.mode === 'campaign' && s.story.phase !== 'done';
 
 /** Move timers forward by part of a quarter. */
 function progress(s: GameState, frac: number): GameState {
@@ -178,7 +199,10 @@ function progress(s: GameState, frac: number): GameState {
 export function endQuarter(s0: GameState): GameState {
   let s = s0;
   let notes: string[] = [];
-  if (s.mode === 'campaign') ({ s, notes } = endQuarterL1(s));
+  if (s.mode === 'campaign') {
+    ({ s, notes } = endQuarterL1(s));
+    s = updateVision(s);
+  }
   const report = buildReport(s, notes);
   const next: GameState = {
     ...s,
@@ -214,8 +238,10 @@ function inner(s: GameState, a: Action): GameState {
     case 'time':
       return advanceTime(s, a.dt);
     case 'togglePause':
+      if (storyHoldsClock(s)) return withToast(s, 'The clock starts after the tutorial.');
       return { ...s, clock: { ...s.clock, paused: !s.clock.paused } };
     case 'setSpeed':
+      if (storyHoldsClock(s)) return { ...s, clock: { ...s.clock, speed: a.speed } };
       return { ...s, clock: { ...s.clock, speed: a.speed, paused: false } };
     case 'collect': {
       const room = storageCap(s) - s.treasury;
@@ -299,7 +325,7 @@ function inner(s: GameState, a: Action): GameState {
       return withToast(next, `Reward claimed: ${q.reward}`, 'good');
     }
     case 'openComplaint':
-      return { ...s, openComplaint: a.id, menuOpen: false };
+      return guardOpen(s, a.id) ?? { ...s, openComplaint: a.id, menuOpen: false };
     case 'closeComplaint':
       return { ...s, openComplaint: null };
     case 'fix':
@@ -320,9 +346,20 @@ function inner(s: GameState, a: Action): GameState {
     case 'showPicker':
       return { ...s, intro: 'pick', menuOpen: false, panel: null, hqOpen: false };
     case 'newGame':
-      return newCampaign(a.partyId, s.clock.tickSeconds, a.seed);
+      return newCampaign(a.partyId, s.clock.tickSeconds, a.seed, a.name ?? '', s.lang);
     case 'startPlaying':
-      return { ...s, intro: null, clock: { ...s.clock, paused: false } };
+      // Skips the whole story. Used by tests and old saves.
+      return { ...s, intro: null, story: { ...s.story, phase: 'done', replay: false }, clock: { ...s.clock, paused: false } };
+    case 'setLang':
+      return { ...s, lang: a.lang };
+    case 'storyNext':
+      return storyNext(s);
+    case 'storySkip':
+      return storySkip(s);
+    case 'playTape':
+      return playTape(s);
+    case 'dismissCoach':
+      return { ...s, coach: null };
     case 'loadPrototype':
       return newPrototype(a.partyId, s.clock.tickSeconds);
     case 'loadState':
@@ -340,7 +377,7 @@ function inner(s: GameState, a: Action): GameState {
 
 export function reducer(s: GameState, a: Action): GameState {
   const next = inner(s, a);
-  return next.mode === 'campaign' && next !== s ? latchGoals(next) : next;
+  return next.mode === 'campaign' && next !== s ? afterAction(s, latchGoals(next)) : next;
 }
 
 /** First plot for this building type that is not built on or under construction. -1 if none. */

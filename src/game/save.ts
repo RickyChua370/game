@@ -1,5 +1,6 @@
 // Saving to localStorage. Bump SAVE_VERSION whenever GameState changes shape.
 import type { GameState } from './core';
+import { newStory } from './story';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'malaysia-2050/save';
@@ -9,7 +10,7 @@ type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 /** UI that should not survive a reload. */
 const TRANSIENT = {
   toasts: [], panel: null, hqOpen: false, openComplaint: null, activeEvent: null,
-  levelUpOpen: false, showReport: false, menuOpen: false,
+  levelUpOpen: false, showReport: false, menuOpen: false, coach: null,
 } satisfies Partial<GameState>;
 
 export function serialize(g: GameState): string {
@@ -39,6 +40,13 @@ export function parseSave(json: string | null, tickSeconds: number): LoadResult 
         gotongDone: stats.gotongDone ?? 0, escalatedFixed: stats.escalatedFixed ?? 0,
       },
       recentKinds: st.recentKinds ?? [],
+      // Saves from before the story skip it; the tape can be replayed from Vision 2050.
+      intro: st.intro === 'pick' ? 'pick' : null,
+      playerName: st.playerName ?? '',
+      lang: st.lang === 'ms' ? 'ms' : 'en',
+      story: st.story ? { ...st.story, replay: false } : { ...newStory('done'), seen: ['start'] },
+      visionStreak: st.visionStreak ?? {},
+      visionDone: st.visionDone ?? [],
     };
     return { status: 'ok', state: { ...upgraded, ...TRANSIENT, clock: { ...st.clock, paused: true, tickSeconds } } };
   } catch {
