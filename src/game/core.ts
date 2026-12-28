@@ -1,0 +1,215 @@
+// Core game types and the helpers every mode shares: effects, the reason log, and quarter reports.
+import type { Effects } from '../data/events';
+import type { ComplaintKind, FixMethod } from '../data/level1';
+import { METRICS, type MetricId } from '../data/metrics';
+import type { PartyId } from '../data/parties';
+import { HQ_LEVELS } from '../data/progression';
+import type { Quest } from '../data/quests';
+import type { StateId } from '../data/states';
+import type { Speed } from '../data/clock';
+
+export type Zoom = 'country' | 'state';
+export type Overlay = 'normal' | 'support' | 'ppk' | 'flood';
+/** The one side menu that can be open at a time. */
+export type Panel = 'aduan' | 'build' | 'inbox' | 'details';
+/** campaign: the real game from Level 1. prototype: the old Level 3 screen, kept until Milestone 3. */
+export type Mode = 'campaign' | 'prototype';
+
+/** A building on the map: which type, and which plot it sits on. */
+export interface Placed {
+  buildingId: string;
+  slot: number;
+}
+
+/** Times are in quarters. */
+export interface Construction extends Placed {
+  left: number;
+  total: number;
+}
+
+export interface Toast {
+  id: number;
+  text: string;
+  tone: 'info' | 'good' | 'bad';
+}
+
+export interface Clock {
+  /** Quarters since Q1 of the start year. */
+  quarter: number;
+  /** Game seconds into the current quarter. */
+  elapsed: number;
+  speed: Speed;
+  paused: boolean;
+  tickSeconds: number;
+}
+
+export interface Job {
+  method: FixMethod;
+  left: number;
+  total: number;
+}
+
+export interface Complaint {
+  id: number;
+  kind: ComplaintKind;
+  place: string;
+  /** Index into the map spots around the home town. */
+  spot: number;
+  /** Quarters it has been open. */
+  age: number;
+  escalated: boolean;
+  job: Job | null;
+}
+
+/** Numbers that the report explains. */
+export type LedgerKey = 'treasury' | 'capital' | 'ppk' | MetricId;
+
+export interface LedgerEntry {
+  key: LedgerKey;
+  delta: number;
+  text: string;
+}
+
+export interface ReportLine {
+  key: LedgerKey;
+  from: number;
+  to: number;
+  reasons: { text: string; delta: number }[];
+}
+
+export interface Report {
+  quarter: number;
+  lines: ReportLine[];
+  notes: string[];
+}
+
+export interface GameState {
+  mode: Mode;
+  partyId: PartyId;
+  hqLevel: number;
+  treasury: number; // RM million
+  capital: number; // Political Capital
+  capitalCap: number;
+  uncollected: number; // RM million waiting at the home state (prototype)
+  collectRate: number; // RM million per quarter (prototype)
+  collectCap: number;
+  metrics: Record<MetricId, number>;
+  ppk: number; // enemy influence, %
+  selected: StateId;
+  zoom: Zoom;
+  overlay: Overlay;
+  district: string | null;
+  built: Placed[];
+  inbox: string[];
+  activeEvent: { id: string; chosen: number | null } | null;
+  raidActive: boolean;
+  /** Quarters left to answer the raid. */
+  raidLeft: number;
+  builders: number;
+  constructions: Construction[];
+  quests: Quest[];
+  toasts: Toast[];
+  hqOpen: boolean;
+  panel: Panel | null;
+
+  clock: Clock;
+  seed: number;
+  complaints: Complaint[];
+  nextId: number;
+  usedThisQuarter: { gotong: boolean; fundraiser: boolean };
+  stats: { fixed: number; councilFixed: number; gotongDone: number };
+  /** Quarters in a row that ended with Happiness at the goal threshold or more. */
+  happyStreak: number;
+  goalsDone: string[];
+  ledger: LedgerEntry[];
+  quarterStart: Partial<Record<LedgerKey, number>>;
+  reports: Report[];
+  unread: number;
+  showReport: boolean;
+  openComplaint: number | null;
+  /** Onboarding overlay: party picker, then the welcome card. */
+  intro: 'pick' | 'welcome' | null;
+  levelUpOpen: boolean;
+  menuOpen: boolean;
+}
+
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** Money is RM million; round away float dust below RM 1. */
+const money = (v: number) => Math.round(v * 1e6) / 1e6;
+
+let toastId = 0;
+export const withToast = (s: GameState, text: string, tone: Toast['tone'] = 'info'): GameState => ({
+  ...s,
+  toasts: [...s.toasts.slice(-2), { id: ++toastId, text, tone }],
+});
+
+export const storageCap = (s: GameState) => HQ_LEVELS.find((l) => l.level === s.hqLevel)!.storageCap;
+
+export function ledgerValue(s: GameState, key: LedgerKey) {
+  if (key === 'treasury') return s.treasury;
+  if (key === 'capital') return s.capital;
+  if (key === 'ppk') return s.ppk;
+  return s.metrics[key];
+}
+
+/** Apply effects and log each change with a plain-language reason for the quarter report. */
+export function applyEffects(s: GameState, e: Effects, reason: string): GameState {
+  const metrics = { ...s.metrics };
+  const ledger = [...s.ledger];
+  for (const [id, delta] of Object.entries(e.metrics ?? {})) {
+    if (!delta) continue;
+    const def = METRICS.find((m) => m.id === id)!;
+    metrics[id as MetricId] = clamp(+(metrics[id as MetricId] + delta).toFixed(1), def.min, def.max);
+    ledger.push({ key: id as MetricId, delta, text: reason });
+  }
+  if (e.treasury) ledger.push({ key: 'treasury', delta: e.treasury, text: reason });
+  if (e.capital) ledger.push({ key: 'capital', delta: e.capital, text: reason });
+  if (e.ppk) ledger.push({ key: 'ppk', delta: e.ppk, text: reason });
+  return {
+    ...s,
+    metrics,
+    ledger,
+    treasury: money(clamp(s.treasury + (e.treasury ?? 0), 0, storageCap(s))),
+    capital: clamp(s.capital + (e.capital ?? 0), 0, s.capitalCap),
+    ppk: clamp(s.ppk + (e.ppk ?? 0), 0, 100),
+  };
+}
+
+const REPORT_KEYS: LedgerKey[] = ['treasury', 'capital', 'happiness', 'corruption', 'ppk', 'unemployment', 'gdpGrowth', 'inflation', 'cohesion', 'debt', 'ringgit'];
+
+/** Turn the quarter's log into a report. Reasons always add up to the change shown. */
+export function buildReport(s: GameState, notes: string[]): Report {
+  const lines: ReportLine[] = [];
+  for (const key of REPORT_KEYS) {
+    const entries = s.ledger.filter((l) => l.key === key);
+    const from = s.quarterStart[key] ?? ledgerValue(s, key);
+    const to = ledgerValue(s, key);
+    if (entries.length === 0 && Math.abs(to - from) < 1e-9) continue;
+    const merged: { text: string; delta: number }[] = [];
+    for (const e of entries) {
+      const same = merged.find((m) => m.text === e.text);
+      if (same) same.delta += e.delta;
+      else merged.push({ text: e.text, delta: e.delta });
+    }
+    const rest = to - from - merged.reduce((a, m) => a + m.delta, 0);
+    if (Math.abs(rest) > 1e-6) merged.push({ text: 'Hit the limit', delta: rest });
+    lines.push({ key, from, to, reasons: merged.filter((m) => Math.abs(m.delta) > 1e-9) });
+  }
+  return { quarter: s.clock.quarter, lines, notes };
+}
+
+export function snapshot(s: GameState): Partial<Record<LedgerKey, number>> {
+  return Object.fromEntries(REPORT_KEYS.map((k) => [k, ledgerValue(s, k)]));
+}
+
+/** Contractors not busy on a job. */
+export function freeContractors(s: GameState) {
+  const busy = s.mode === 'campaign'
+    ? s.complaints.filter((c) => c.job?.method === 'contractor').length
+    : s.constructions.length;
+  return Math.max(0, s.builders - busy);
+}
+
+/** The clock stops while the player is deciding something. */
+export const decisionOpen = (s: GameState) =>
+  s.activeEvent !== null || s.openComplaint !== null || s.intro !== null || s.levelUpOpen;

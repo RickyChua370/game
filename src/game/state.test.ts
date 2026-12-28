@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest';
+import { COMPLAINTS, k, L1, METHODS, type FixMethod } from '../data/level1';
+import { freeContractors, type GameState } from './core';
+import { levelReady, methodBlocked } from './level1';
+import { parseSave, serialize, SAVE_VERSION } from './save';
+import { advanceTime, newCampaign, newPrototype, reducer, type Action } from './state';
+
+const T = 45;
+const start = () => reducer(newCampaign('pakat', T), { type: 'startPlaying' });
+const run = (s: GameState, ...actions: Action[]) => actions.reduce(reducer, s);
+const quarters = (s: GameState, n: number) => advanceTime(s, n * T);
+
+describe('clock', () => {
+  it('starts paused on the welcome card, then runs', () => {
+    const s = newCampaign('pakat', T);
+    expect(s.clock.paused).toBe(true);
+    expect(advanceTime(s, 10)).toBe(s);
+    expect(start().clock.paused).toBe(false);
+  });
+
+  it('ends a quarter after tickSeconds and writes a report', () => {
+    const s = advanceTime(start(), T - 1);
+    expect(s.clock.quarter).toBe(0);
+    const q1 = advanceTime(s, 1);
+    expect(q1.clock.quarter).toBe(1);
+    expect(q1.reports).toHaveLength(1);
+    expect(q1.unread).toBe(1);
+  });
+
+  it('speed multiplies time; pause and open decisions stop it', () => {
+    const s = run(start(), { type: 'setSpeed', speed: 4 });
+    expect(advanceTime(s, T / 4).clock.quarter).toBe(1);
+    const paused = run(start(), { type: 'togglePause' });
+    expect(advanceTime(paused, T * 3).clock.quarter).toBe(0);
+    const deciding = run(start(), { type: 'openComplaint', id: 1 });
+    expect(advanceTime(deciding, T * 3).clock.quarter).toBe(0);
+  });
+
+  it('a long step does not skip any end of quarter', () => {
+    expect(advanceTime(start(), T * 3).reports).toHaveLength(3);
+  });
+
+  it('is deterministic for the same seed', () => {
+    const a = quarters(newCampaign('gps', T, 99), 0);
+    const b = quarters(start(), 6);
+    const c = quarters(start(), 6);
+    expect(b.complaints).toEqual(c.complaints);
+    expect(a.seed).toBe(99);
+  });
+});
+
+describe('quarter report', () => {
+  it('explains every change: reasons add up to the difference', () => {
+    let s = run(start(), { type: 'fix', id: 1, method: 'contractor' });
+    s = quarters(s, 3);
+    for (const r of s.reports) {
+      for (const line of r.lines) {
+        const sum = line.reasons.reduce((a, x) => a + x.delta, 0);
+        expect(sum).toBeCloseTo(line.to - line.from, 6);
+        expect(line.reasons.length).toBeGreaterThan(0);
+      }
+    }
+    const first = s.reports.at(-1)!;
+    const funds = first.lines.find((l) => l.key === 'treasury')!;
+    expect(funds.reasons.map((r) => r.text)).toEqual(expect.arrayContaining(['Member dues', 'Branch office rent and bills']));
+  });
+});
+
+describe('complaints', () => {
+  it('contractor costs money and a contractor, then raises Happiness', () => {
+    const s0 = start();
+    const s = run(s0, { type: 'fix', id: 1, method: 'contractor' });
+    expect(s.treasury).toBeCloseTo(s0.treasury - k(COMPLAINTS.pothole.cost));
+    expect(freeContractors(s)).toBe(L1.contractors - 1);
+    const done = advanceTime(s, METHODS.contractor.quarters * T);
+    expect(done.complaints.find((c) => c.id === 1)).toBeUndefined();
+    expect(done.metrics.happiness).toBe(L1.startHappiness + METHODS.contractor.happiness);
+    expect(done.stats.fixed).toBe(1);
+  });
+
+  it('council is free and slow, with at most 2 reports at a time', () => {
+    let s = run(start(), { type: 'fix', id: 1, method: 'council' }, { type: 'fix', id: 2, method: 'council' });
+    expect(s.treasury).toBeCloseTo(k(L1.startFunds));
+    expect(methodBlocked(s, s.complaints[2], 'council')).toMatch(/already handling/);
+    s = quarters(s, 1);
+    expect(s.stats.councilFixed).toBe(0);
+    s = quarters(s, 1);
+    expect(s.stats.councilFixed).toBe(2);
+  });
+
+  it('gotong-royong: not for potholes, once per quarter', () => {
+    const s = start();
+    expect(methodBlocked(s, s.complaints[0], 'gotong')).toMatch(/Potholes/);
+    const used = run(s, { type: 'fix', id: 2, method: 'gotong' });
+    expect(methodBlocked(used, used.complaints[2], 'gotong')).toMatch(/already/);
+    expect(methodBlocked(quarters(used, 1), quarters(used, 1).complaints.find((c) => c.kind === 'rubbish')!, 'gotong')).toBeNull();
+  });
+
+  it('untouched complaints drag Happiness and escalate once', () => {
+    const s = quarters(start(), 2);
+    const esc = s.reports[0].notes.filter((n) => n.includes('Old problems'));
+    expect(esc.length).toBe(3);
+    expect(s.metrics.happiness).toBeLessThan(L1.startHappiness - 6);
+  });
+
+  it('fundraiser works once per quarter', () => {
+    const s = run(start(), { type: 'fundraiser' }, { type: 'fundraiser' });
+    expect(s.treasury).toBeCloseTo(k(L1.startFunds + L1.fundraiser));
+  });
+});
+
+/** A simple player: fix what you can, cheapest sensible method first. */
+function play(s0: GameState, maxQuarters: number) {
+  let s = s0;
+  const steps = maxQuarters * 8;
+  for (let i = 0; i < steps && !levelReady(s); i++) {
+    for (const c of s.complaints.filter((x) => !x.job)) {
+      const order: FixMethod[] = ['gotong', 'contractor', 'council'];
+      const m = order.find((mm) => !methodBlocked(s, c, mm));
+      if (m) s = reducer(s, { type: 'fix', id: c.id, method: m });
+    }
+    s = reducer(s, { type: 'time', dt: T / 8 });
+  }
+  return s;
+}
+
+describe('Level 1 balance', () => {
+  it('an active player reaches Level 2 within 7 quarters (about 5 minutes)', () => {
+    for (const seed of [1, 2, 3, 42, 2026]) {
+      const s = play(reducer(newCampaign('pakat', T, seed), { type: 'startPlaying' }), 12);
+      expect(levelReady(s), `seed ${seed}`).toBe(true);
+      expect(s.clock.quarter, `seed ${seed}`).toBeLessThanOrEqual(7);
+    }
+  });
+
+  it('an idle player is never broke and never levels up', () => {
+    const s = quarters(start(), 20);
+    expect(s.treasury).toBeGreaterThan(0);
+    expect(levelReady(s)).toBe(false);
+    expect(s.metrics.happiness).toBeGreaterThanOrEqual(0);
+  });
+
+  it('ticked goals stay ticked', () => {
+    const s = play(start(), 12);
+    const spent = { ...s, treasury: 0 };
+    expect(reducer(spent, { type: 'time', dt: 1 }).goalsDone).toEqual(expect.arrayContaining(s.goalsDone));
+  });
+
+  it('level up moves to Level 2', () => {
+    const s = play(start(), 12);
+    const up = reducer(s, { type: 'levelUp' });
+    expect(up.hqLevel).toBe(2);
+    expect(up.levelUpOpen).toBe(true);
+  });
+});
+
+describe('save', () => {
+  it('round-trips and resumes paused without transient UI', () => {
+    const s = run(quarters(start(), 2), { type: 'togglePanel', panel: 'aduan' });
+    const r = parseSave(serialize(s), 10);
+    expect(r.status).toBe('ok');
+    if (r.status !== 'ok') return;
+    expect(r.state.clock.paused).toBe(true);
+    expect(r.state.clock.tickSeconds).toBe(10);
+    expect(r.state.panel).toBeNull();
+    expect(r.state.complaints).toEqual(s.complaints);
+    expect(r.state.clock.quarter).toBe(2);
+  });
+
+  it('rejects other versions and broken data', () => {
+    expect(parseSave(JSON.stringify({ version: SAVE_VERSION + 1, state: {} }), T).status).toBe('outdated');
+    expect(parseSave('{oops', T).status).toBe('outdated');
+    expect(parseSave(null, T).status).toBe('none');
+  });
+});
+
+describe('prototype', () => {
+  it('every party opens with the same corruption score', () => {
+    const scores = (['pakat', 'baris', 'perikanan', 'gps', 'grs'] as const).map((p) => newPrototype(p).metrics.corruption);
+    expect(new Set(scores).size).toBe(1);
+    expect(new Set((['pakat', 'baris', 'perikanan', 'gps', 'grs'] as const).map((p) => newCampaign(p).metrics.happiness)).size).toBe(1);
+  });
+
+  it('construction finishes on the game clock', () => {
+    const s = advanceTime(newPrototype('pakat', T), T);
+    expect(s.built).toHaveLength(1);
+  });
+});

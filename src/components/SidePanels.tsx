@@ -1,31 +1,23 @@
-import type { Dispatch, ReactNode } from 'react';
+import { useState, type Dispatch, type ReactNode } from 'react';
 import { BUILDINGS } from '../data/buildings';
+import { quarterName } from '../data/clock';
 import { EVENTS } from '../data/events';
-import { METRICS, type MetricDef } from '../data/metrics';
-import { PARTIES, PPK } from '../data/parties';
+import { COMPLAINTS, L1, LEVEL1_GOALS, METHODS, type GoalDef } from '../data/level1';
+import { METRICS, type MetricId } from '../data/metrics';
+import { PARTIES } from '../data/parties';
+import { HQ_LEVELS } from '../data/progression';
 import { STATE_MAPS } from '../data/stateMaps';
 import { STATES } from '../data/states';
-import { fill, formatClock, formatRM, seatSplit, stateStatus, TOWN_NAMES } from '../game/selectors';
-import { FAST_TRACK_COST, freeSlot, type Action, type GameState } from '../game/state';
+import { fill, formatMonths, formatRM, seatSplit, stateStatus, TOWN_NAMES } from '../game/selectors';
+import { complaintTitle, councilBusy, goalLabel, goalProgress, levelReady } from '../game/level1';
+import { FAST_TRACK_COST, freeContractors, freeSlot, type Action, type GameState, type LedgerKey, type Report } from '../game/state';
 import { Glyph } from '../render/Glyph';
+import { formatMetric, metricTone } from './TopBar';
 
 type Props = { g: GameState; dispatch: Dispatch<Action> };
 
-function metricTone(def: MetricDef, v: number) {
-  const span = def.max - def.min;
-  const dist = def.higherIsBetter ? v - def.danger : def.danger - v;
-  if (dist <= 0) return 'bad';
-  return dist < span * 0.15 ? 'warn' : 'good';
-}
-
-function formatMetric(def: MetricDef, v: number) {
-  if (def.unit === '%') return `${v.toFixed(1)}%`;
-  if (def.unit === 'RM/USD') return v.toFixed(2);
-  return Math.round(v).toString();
-}
-
 /** A bar with a marker line, e.g. a danger level or the majority mark. */
-function Bar({ pct, mark, color, className = '' }: { pct: number; mark?: number; color?: string; className?: string }) {
+export function Bar({ pct, mark, color, className = '' }: { pct: number; mark?: number; color?: string; className?: string }) {
   return (
     <i className={`bar ${className}`}>
       <b style={{ width: `${Math.max(0, Math.min(100, pct * 100))}%`, background: color }} />
@@ -34,58 +26,84 @@ function Bar({ pct, mark, color, className = '' }: { pct: number; mark?: number;
   );
 }
 
-/** Always-visible card: the metrics that decide the next election, plus the enemy. */
-export function Vitals({ g, dispatch }: Props) {
-  const party = PARTIES[g.partyId];
-  const home = STATES[party.homeState];
-  const seats = seatSplit(g, party.homeState);
-  const majority = Math.floor(seats.dunTotal / 2) + 1;
+/** An everyday word. Tap it to see the official term. */
+export function Term({ label, official, explain }: { label: string; official: string; explain?: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <aside className="vitals glass" aria-label="Key metrics">
-      <button className="v-head" onClick={() => dispatch({ type: 'togglePanel', panel: 'state' })} title={`More about ${home.name}`}>
-        <b>{home.name} today</b>
-        <span>Details <Glyph name="chevron" size={12} stroke={2.2} /></span>
-      </button>
-      <ul>
-        {METRICS.filter((m) => m.unlockLevel <= g.hqLevel).map((m) => {
-          const v = g.metrics[m.id];
-          const tone = metricTone(m, v);
-          const span = m.max - m.min;
+    <span className="term">
+      <button className="term-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} title="Tap for the official term">{label}</button>
+      {open && <span className="term-pop" role="note">Official term: <b>{official}</b>{explain && <><br />{explain}</>}</span>}
+    </span>
+  );
+}
+
+function GoalRow({ g, goal }: { g: GameState; goal: GoalDef }) {
+  const done = g.goalsDone.includes(goal.id);
+  return (
+    <li className={`goal ${done ? 'done' : ''}`} title={goal.hint}>
+      <span className="tick">{done ? <Glyph name="check" size={12} stroke={3} /> : null}</span>
+      <div>
+        <div className="goal-head"><span>{goal.title}</span><em>{goalLabel(g, goal)}</em></div>
+        {!done && <Bar pct={goalProgress(g, goal)} className="goal-bar" />}
+      </div>
+    </li>
+  );
+}
+
+/** Always visible: what to do next. Level goals in the real game; missions in the prototype. */
+export function GoalsCard({ g, dispatch }: Props) {
+  const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 700);
+  const lvl = HQ_LEVELS.find((l) => l.level === g.hqLevel)!;
+
+  if (g.mode === 'prototype') {
+    return (
+      <aside className={`goals glass ${open ? '' : 'closed'}`} aria-label="Missions">
+        <button className="goals-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <span><small>Level 3 prototype</small><b>Missions</b></span><Glyph name="chevron" size={14} stroke={2.2} />
+        </button>
+        {open && g.quests.map((q) => {
+          const done = q.progress >= q.goal;
           return (
-            <li key={m.id} className={`v-row ${tone}`}
-              title={`${m.explainer}\nDanger at ${m.danger}: ${m.dangerEvent}`}>
-              <span>{m.label}</span>
-              <b>{tone !== 'good' && <Glyph name="alert" size={11} stroke={2.4} />}{formatMetric(m, v)}</b>
-              <Bar pct={(v - m.min) / span} mark={(m.danger - m.min) / span} />
-            </li>
+            <div key={q.id} className={`quest q-${q.type} ${done ? 'done' : ''}`}>
+              <small>{q.type === 'main' ? 'Main story' : q.type === 'side' ? 'Side quest' : 'Season'}</small>
+              <div className="q-title"><b>{q.title}</b><em>{q.progress}/{q.goal}</em></div>
+              <Bar pct={q.progress / q.goal} className="q-bar" />
+              {done && !q.claimed && <button className="btn green q-claim" onClick={() => dispatch({ type: 'claimQuest', id: q.id })}>Claim {q.reward}</button>}
+            </div>
           );
         })}
-        {home.dunSeats !== null && (
-          <li className="v-row seats" title={`Majority: ${majority} of ${seats.dunTotal} state seats. Lose it and you lose the state.`}>
-            <span>State seats</span>
-            <b>{seats.dunYours}/{seats.dunTotal}</b>
-            <Bar pct={seats.dunYours / seats.dunTotal} mark={majority / seats.dunTotal} color={party.color} />
-          </li>
-        )}
-        <li className="v-row ppk" title={`${PPK.name}. Above 50%, PPK can stage riots.`}>
-          <span><Glyph name="megaphone" size={12} /> {PPK.short} influence</span>
-          <b>{Math.round(g.ppk)}%</b>
-          <Bar pct={g.ppk / 100} mark={0.5} />
-        </li>
-      </ul>
-      {g.raidActive && (
-        <button className="v-raid" onClick={() => dispatch({ type: 'openEvent', id: 'ppk-fake-news' })}>
-          <span>Raid in {TOWN_NAMES[party.secondTown]}</span><em>{formatClock(g.raidSecondsLeft)}</em>
-        </button>
+      </aside>
+    );
+  }
+
+  const ready = levelReady(g);
+  const done = LEVEL1_GOALS.required.filter((x) => g.goalsDone.includes(x.id)).length
+    + (LEVEL1_GOALS.optional.some((x) => g.goalsDone.includes(x.id)) ? 1 : 0);
+  return (
+    <aside className={`goals glass ${open ? '' : 'closed'} ${ready ? 'ready' : ''}`} aria-label="Goals">
+      <button className="goals-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span><small>Level {g.hqLevel} · {lvl.title}</small><b>{g.hqLevel === 1 ? 'Goals to become ADUN' : 'Level 2: ADUN'}</b></span>
+        <span className="goals-count">{g.hqLevel === 1 && `${done}/3`}<Glyph name="chevron" size={14} stroke={2.2} /></span>
+      </button>
+      {open && g.hqLevel === 1 && (
+        <>
+          <ul className="goal-list">{LEVEL1_GOALS.required.map((x) => <GoalRow key={x.id} g={g} goal={x} />)}</ul>
+          <div className="goal-or">Plus any one of these</div>
+          <ul className="goal-list">{LEVEL1_GOALS.optional.map((x) => <GoalRow key={x.id} g={g} goal={x} />)}</ul>
+        </>
       )}
+      {open && g.hqLevel === 2 && (
+        <p className="goal-next">Level 2 goals arrive in the next update. Complaints keep coming, so keep {TOWN_NAMES[PARTIES[g.partyId].homeTown]} happy. Your progress is saved.</p>
+      )}
+      {ready && <button className="btn green wide level-btn" onClick={() => dispatch({ type: 'levelUp' })}><Glyph name="star" size={14} stroke={2.4} /> Level up</button>}
     </aside>
   );
 }
 
-const PANEL_TITLE = { missions: 'Misi', build: 'Bina', inbox: 'Peti Masuk' } as const;
-const PANEL_SUB = { missions: 'Missions', build: 'Build projects', inbox: 'Decisions waiting for you' } as const;
+const PANEL_TITLE = { aduan: 'Aduan', build: 'Bina', inbox: 'Peti Masuk' } as const;
+const PANEL_SUB = { aduan: 'Complaints from residents', build: 'Build projects', inbox: 'Reports and decisions' } as const;
 
-/** The single side menu. Opened from the dock, the vitals card, or by clicking a state. */
+/** The single side menu. Opened from the dock, the numbers, or by clicking a state. */
 export function Drawer({ g, dispatch }: Props) {
   if (!g.panel) return null;
   const close = (
@@ -93,7 +111,7 @@ export function Drawer({ g, dispatch }: Props) {
       <Glyph name="close" size={16} stroke={2.2} />
     </button>
   );
-  if (g.panel === 'state') return <StatePanel g={g} dispatch={dispatch} close={close} />;
+  if (g.panel === 'details') return <DetailsPanel g={g} dispatch={dispatch} close={close} />;
   return (
     <aside className="drawer glass" aria-label={PANEL_SUB[g.panel]}>
       <div className="dr-head">
@@ -101,7 +119,7 @@ export function Drawer({ g, dispatch }: Props) {
         {close}
       </div>
       <div className="dr-body">
-        {g.panel === 'missions' && <Missions g={g} dispatch={dispatch} />}
+        {g.panel === 'aduan' && <Aduan g={g} dispatch={dispatch} />}
         {g.panel === 'build' && <Build g={g} dispatch={dispatch} />}
         {g.panel === 'inbox' && <Inbox g={g} dispatch={dispatch} />}
       </div>
@@ -109,25 +127,51 @@ export function Drawer({ g, dispatch }: Props) {
   );
 }
 
-function Missions({ g, dispatch }: Props) {
+function ageText(age: number, escalated: boolean) {
+  if (escalated) return 'Getting worse';
+  if (age === 0) return 'New';
+  return `${age} quarter${age > 1 ? 's' : ''} old`;
+}
+
+function Aduan({ g, dispatch }: Props) {
+  const free = freeContractors(g);
   return (
     <>
-      {g.quests.map((q) => {
-        const done = q.progress >= q.goal;
-        return (
-          <div key={q.id} className={`quest q-${q.type} ${done ? 'done' : ''}`}>
-            <small>{q.type === 'main' ? 'Main story' : q.type === 'side' ? 'Side quest' : 'Season'}</small>
-            <div className="q-title"><b>{q.title}</b><em>{q.progress}/{q.goal}</em></div>
-            <div className="q-desc">{fill(q.description, g, TOWN_NAMES)}</div>
-            <Bar pct={q.progress / q.goal} className="q-bar" />
-            <div className="q-reward">
-              <span>Reward: {q.reward}</span>
-              {done && !q.claimed && <button className="btn green" onClick={() => dispatch({ type: 'claimQuest', id: q.id })}>Claim</button>}
-              {q.claimed && <span className="claimed">Claimed</span>}
-            </div>
-          </div>
-        );
-      })}
+      <div className="capacity">
+        <span><Glyph name="hardhat" size={13} /> Contractors <b>{free}/{g.builders} free</b></span>
+        <span><Glyph name="council" size={13} /> Council <b>{L1.councilSlots - councilBusy(g)}/{L1.councilSlots} free</b></span>
+        <span><Glyph name="people" size={13} /> Gotong-royong <b>{g.usedThisQuarter.gotong ? 'used' : 'ready'}</b></span>
+      </div>
+      {g.complaints.length === 0 && <p className="muted small">No complaints right now. New ones come in every quarter.</p>}
+      <ul className="complaints">
+        {[...g.complaints].sort((a, b) => Number(!!a.job) - Number(!!b.job) || b.age - a.age).map((c) => {
+          const def = COMPLAINTS[c.kind];
+          return (
+            <li key={c.id} className={`${c.job ? 'working' : ''} ${c.escalated ? 'worse' : ''}`}>
+              <span className="c-ic"><Glyph name={def.glyph} size={18} /></span>
+              <div className="c-main">
+                <b>{complaintTitle(c)}</b>
+                {c.job ? (
+                  <>
+                    <small>Being fixed {METHODS[c.job.method].short} · {formatMonths(c.job.left)} left</small>
+                    <Bar pct={1 - c.job.left / c.job.total} className="c-bar" />
+                  </>
+                ) : <small>{ageText(c.age, c.escalated)} · {def.malay}</small>}
+              </div>
+              {!c.job && <button className="btn green" onClick={() => dispatch({ type: 'openComplaint', id: c.id })}>Fix</button>}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="fundraise">
+        <div>
+          <b>Short of money?</b>
+          <small>Hold a fundraiser: +RM {L1.fundraiser}k now, Happiness {L1.fundraiserHappiness}. Once a quarter.</small>
+        </div>
+        <button className="btn blue" disabled={g.usedThisQuarter.fundraiser} onClick={() => dispatch({ type: 'fundraiser' })}>
+          {g.usedThisQuarter.fundraiser ? 'Done' : 'Fundraiser'}
+        </button>
+      </div>
     </>
   );
 }
@@ -136,7 +180,7 @@ const JURIS_LABEL = { state: 'State List', concurrent: 'Concurrent List', federa
 
 function Build({ g, dispatch }: Props) {
   const party = PARTIES[g.partyId];
-  const idle = g.builders - g.constructions.length;
+  const idle = freeContractors(g);
   return (
     <>
       <h4>Under construction <span className="muted">{idle} of {g.builders} contractors free</span></h4>
@@ -145,8 +189,8 @@ function Build({ g, dispatch }: Props) {
         const b = BUILDINGS.find((x) => x.id === c.buildingId)!;
         return (
           <div key={i} className="construction">
-            <div className="c-row"><b>{b.name}</b><span>{formatClock(c.secondsLeft)}</span></div>
-            <Bar pct={1 - c.secondsLeft / c.total} className="c-bar" />
+            <div className="c-row"><b>{b.name}</b><span>{formatMonths(c.left)} left</span></div>
+            <Bar pct={1 - c.left / c.total} className="c-bar" />
             <button className="btn blue" onClick={() => dispatch({ type: 'fastTrack', index: i })} title="Spend Political Capital to finish now">
               <Glyph name="star" size={12} stroke={2.2} /> Fast-track · {FAST_TRACK_COST} PC
             </button>
@@ -184,24 +228,90 @@ function Build({ g, dispatch }: Props) {
   );
 }
 
+const KEY_LABEL: Partial<Record<LedgerKey, string>> = { treasury: 'Funds', capital: 'Political Capital', ppk: 'PPK influence' };
+const keyLabel = (k: LedgerKey) => KEY_LABEL[k] ?? METRICS.find((m) => m.id === k)!.label;
+function formatValue(k: LedgerKey, v: number) {
+  if (k === 'treasury') return formatRM(v);
+  if (k === 'capital') return `${Math.round(v)}`;
+  if (k === 'ppk') return `${Math.round(v)}%`;
+  return formatMetric(METRICS.find((m) => m.id === k)!, v);
+}
+function formatDelta(k: LedgerKey, d: number) {
+  const sign = d > 0 ? '+' : '−';
+  if (k === 'treasury') return `${sign}${formatRM(Math.abs(d))}`;
+  const n = Math.abs(d);
+  return `${sign}${Number.isInteger(n) ? n : n.toFixed(1)}${k === 'ppk' ? '%' : ''}`;
+}
+const goodDelta = (k: LedgerKey, d: number) => {
+  if (k === 'ppk') return d < 0;
+  const m = METRICS.find((x) => x.id === k);
+  return m ? (m.higherIsBetter ? d > 0 : d < 0) : d > 0;
+};
+
+/** Why each number moved this quarter, in plain words. */
+export function ReportView({ report }: { report: Report }) {
+  return (
+    <div className="report">
+      {report.lines.length === 0 && <p className="muted small">Nothing changed this quarter.</p>}
+      {report.lines.map((l) => {
+        const d = l.to - l.from;
+        return (
+          <div key={l.key} className="r-line">
+            <div className="r-head">
+              <b>{keyLabel(l.key)}</b>
+              <span>{formatValue(l.key, l.from)} <Glyph name="chevron" size={10} stroke={2.4} /> <b>{formatValue(l.key, l.to)}</b></span>
+              {Math.abs(d) > 1e-9 && <em className={goodDelta(l.key, d) ? 'good' : 'bad'}>{formatDelta(l.key, d)}</em>}
+            </div>
+            <ul>
+              {l.reasons.map((r) => (
+                <li key={r.text}><span>{r.text}</span><em className={goodDelta(l.key, r.delta) ? 'good' : 'bad'}>{formatDelta(l.key, r.delta)}</em></li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      {report.notes.length > 0 && <ul className="r-notes">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+    </div>
+  );
+}
+
 function Inbox({ g, dispatch }: Props) {
   const party = PARTIES[g.partyId];
-  if (!g.raidActive && g.inbox.length === 0) return <p className="muted small">No decisions waiting. Check back later.</p>;
+  const [openQ, setOpenQ] = useState<number | null>(g.reports[0]?.quarter ?? null);
+  const decisions = g.inbox.length + (g.raidActive ? 1 : 0);
   return (
-    <div className="inbox-list">
-      {g.raidActive && (
-        <button className="inbox-item raid" onClick={() => dispatch({ type: 'openEvent', id: 'ppk-fake-news' })}>
-          <b>PPK raid: fake news in {TOWN_NAMES[party.secondTown]}</b>
-          <small>Enemy raid · respond within {formatClock(g.raidSecondsLeft)}</small>
-        </button>
+    <>
+      {decisions > 0 && (
+        <>
+          <h4>Waiting for your decision</h4>
+          <div className="inbox-list">
+            {g.raidActive && (
+              <button className="inbox-item raid" onClick={() => dispatch({ type: 'openEvent', id: 'ppk-fake-news' })}>
+                <b>PPK raid: fake news in {TOWN_NAMES[party.secondTown]}</b>
+                <small>Enemy raid · respond within {formatMonths(g.raidLeft)}</small>
+              </button>
+            )}
+            {g.inbox.map((id) => (
+              <button key={id} className="inbox-item" onClick={() => dispatch({ type: 'openEvent', id })}>
+                <b>{fill(EVENTS[id].title, g, TOWN_NAMES)}</b>
+                <small>{EVENTS[id].kind}</small>
+              </button>
+            ))}
+          </div>
+        </>
       )}
-      {g.inbox.map((id) => (
-        <button key={id} className="inbox-item" onClick={() => dispatch({ type: 'openEvent', id })}>
-          <b>{fill(EVENTS[id].title, g, TOWN_NAMES)}</b>
-          <small>{EVENTS[id].kind}</small>
-        </button>
+      <h4>Quarter reports</h4>
+      {g.reports.length === 0 && <p className="muted small">Your first report arrives at the end of this quarter. It explains why each number moved.</p>}
+      {g.reports.map((r) => (
+        <div key={r.quarter} className={`report-item ${openQ === r.quarter ? 'open' : ''}`}>
+          <button onClick={() => setOpenQ(openQ === r.quarter ? null : r.quarter)} aria-expanded={openQ === r.quarter}>
+            <Glyph name="report" size={14} /> <b>{quarterName(r.quarter).long}</b>
+            <Glyph name="chevron" size={12} stroke={2.2} />
+          </button>
+          {openQ === r.quarter && <ReportView report={r} />}
+        </div>
       ))}
-    </div>
+    </>
   );
 }
 
@@ -215,7 +325,71 @@ function SeatBar({ yours, total, color }: { yours: number; total: number; color:
   );
 }
 
-/** The selected state: who runs it, its seats, and how you can get in. */
+function RealStats({ id }: { id: keyof typeof STATES }) {
+  const info = STATES[id];
+  return (
+    <div className="real">
+      <h4>About {info.name}</h4>
+      {info.realStats?.length ? (
+        <dl className="facts">
+          {info.realStats.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.value} <small>{r.source}</small></dd></div>)}
+        </dl>
+      ) : null}
+      <p className="note">{info.revenueNote}</p>
+      <p className="muted small">Figures with a source are real. Every other number in the game is a game score.</p>
+    </div>
+  );
+}
+
+/** Details: every number you have unlocked, plus facts about the state. */
+function DetailsPanel({ g, dispatch, close }: Props & { close: ReactNode }) {
+  const party = PARTIES[g.partyId];
+  const home = g.selected === party.homeState;
+  if (g.zoom === 'country' || !home) return <StatePanel g={g} dispatch={dispatch} close={close} />;
+  const metrics = METRICS.filter((m) => m.unlockLevel <= g.hqLevel);
+  const next = METRICS.find((m) => m.unlockLevel > g.hqLevel);
+  return (
+    <aside className="drawer glass" aria-label="Details">
+      <div className="dr-head">
+        <div><b>Butiran</b><small>Details for {STATES[party.homeState].name}</small></div>
+        {close}
+      </div>
+      <div className="dr-body">
+        <h4>Your numbers</h4>
+        <ul className="detail-metrics">
+          {metrics.map((m) => {
+            const v = g.metrics[m.id as MetricId];
+            const span = m.max - m.min;
+            return (
+              <li key={m.id} className={metricTone(m, v)}>
+                <div className="dm-head"><Term label={m.label} official={m.official} explain={m.explainer} /><b>{formatMetric(m, v)}</b></div>
+                <Bar pct={(v - m.min) / span} mark={(m.danger - m.min) / span} />
+                <small>Danger at {m.danger}: {m.dangerEvent.toLowerCase()}.</small>
+              </li>
+            );
+          })}
+        </ul>
+        {g.mode === 'campaign' && (
+          <p className="note">Happiness goes up when complaints get fixed. Every quarter, anything still broken pulls it down, and old problems get worse.</p>
+        )}
+        {next && <p className="muted small">More numbers appear as you level up. Next: {next.label} at Level {next.unlockLevel}.</p>}
+        {g.mode === 'prototype' && (
+          <dl className="facts">
+            {(() => { const seats = seatSplit(g, g.selected); return (
+              <>
+                <div><dt>State seats (DUN)</dt><dd><SeatBar yours={seats.dunYours} total={seats.dunTotal} color={party.color} /></dd></div>
+                <div><dt>Parliament seats</dt><dd><SeatBar yours={seats.parlYours} total={seats.parlTotal} color={party.color} /></dd></div>
+              </>
+            ); })()}
+          </dl>
+        )}
+        <RealStats id={party.homeState} />
+      </div>
+    </aside>
+  );
+}
+
+/** A state picked on the country map: who runs it, its seats, and how you can get in. */
 function StatePanel({ g, dispatch, close }: Props & { close: ReactNode }) {
   const info = STATES[g.selected];
   const st = stateStatus(g, g.selected);
@@ -223,8 +397,8 @@ function StatePanel({ g, dispatch, close }: Props & { close: ReactNode }) {
   const party = PARTIES[g.partyId];
   const isHome = g.selected === party.homeState;
   const header =
-    st.kind === 'governing' ? { tag: 'You govern', color: party.color }
-      : st.kind === 'linked' ? { tag: `Your base · unlocks at HQ Lv ${st.unlockLevel}`, color: party.colorDark }
+    st.kind === 'governing' ? { tag: g.mode === 'campaign' && g.hqLevel < 3 ? 'Your home state' : 'You govern', color: party.color }
+      : st.kind === 'linked' ? { tag: `Your base · unlocks at Level ${st.unlockLevel}`, color: party.colorDark }
         : st.kind === 'rival' ? { tag: `Governed by ${PARTIES[st.holder].name}`, color: PARTIES[st.holder].colorDark }
           : { tag: 'Federal Territory', color: '#7a6d52' };
 
@@ -245,30 +419,36 @@ function StatePanel({ g, dispatch, close }: Props & { close: ReactNode }) {
             : <div><dt>State seats</dt><dd className="muted">None. No state assembly.</dd></div>}
           <div><dt>Parliament seats</dt><dd><SeatBar yours={seats.parlYours} total={seats.parlTotal} color={party.color} /></dd></div>
         </dl>
+        {info.realStats?.length ? (
+          <dl className="facts real-inline">
+            {info.realStats.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.value} <small>{r.source}</small></dd></div>)}
+          </dl>
+        ) : null}
         <p className="note">{info.revenueNote}</p>
 
         {st.kind === 'governing' && !isHome && (
           <div className="callout">You govern {info.name}. A detailed 3D map for this state comes in a later prototype.</div>
         )}
         {st.kind === 'linked' && (
-          <div className="callout"><b>Party stronghold.</b> You hold many seats here but don't run the state yet. Upgrade Party HQ to Level {st.unlockLevel} to take over the state government.</div>
+          <div className="callout"><b>Party stronghold.</b> You hold many seats here but don't run the state yet. Reach Level {st.unlockLevel} to take over the state government.</div>
         )}
         {st.kind === 'rival' && (
           <div className="callout">
-            <b>AI rival state.</b> Two ways in:
+            <b>Rival state.</b> Two ways in:
             <ul>
-              <li><Glyph name="lock" size={10} /> <b>Coalition talks</b> (HQ Lv 4): share power with {PARTIES[st.holder].short}.</li>
-              <li><Glyph name="lock" size={10} /> <b>Contest seats</b> (HQ Lv 6): win the state on your own.</li>
+              <li><Glyph name="lock" size={10} /> <b>Coalition talks</b> (Level 4): share power with {PARTIES[st.holder].short}.</li>
+              <li><Glyph name="lock" size={10} /> <b>Contest seats</b> (Level 6): win the state on your own.</li>
             </ul>
           </div>
         )}
         {st.kind === 'federal-territory' && (
           <div className="callout">
             {g.selected === 'putrajaya'
-              ? <><b>Seat of the Federal Government.</b> Your final Townhall. Unlocks at HQ Lv 9 when you control 112 of 222 Parliament seats.</>
+              ? <><b>Seat of the Federal Government.</b> Reach Level 9 and win 112 of 222 Parliament seats to govern from here.</>
               : <><b>No state government.</b> Federal Territories are run directly by the Federal Government. You can still win their Parliament seats.</>}
           </div>
         )}
+        <p className="muted small">Seat numbers are placeholders until the seat model arrives in Milestone 3.</p>
       </div>
     </aside>
   );

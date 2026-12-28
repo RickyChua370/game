@@ -1,120 +1,122 @@
 import { BUILDINGS } from '../data/buildings';
+import { CLOCK, type Speed } from '../data/clock';
 import { EVENTS, type Effects } from '../data/events';
-import { METRICS, type MetricId } from '../data/metrics';
+import { k, L1, type FixMethod } from '../data/level1';
+import type { MetricId } from '../data/metrics';
 import { PARTIES, type PartyId } from '../data/parties';
-import { HQ_LEVELS } from '../data/progression';
-import { QUESTS, type Quest } from '../data/quests';
+import { QUESTS } from '../data/quests';
 import { STATE_MAPS } from '../data/stateMaps';
 import type { StateId } from '../data/states';
+import {
+  applyEffects, buildReport, decisionOpen, freeContractors, snapshot, storageCap, withToast,
+  type Construction, type GameState, type Overlay, type Panel, type Toast, type Zoom,
+} from './core';
+import { endQuarterL1, fixComplaint, fundraiser, latchGoals, levelReady, progressJobs, startingComplaints } from './level1';
 
-export type Zoom = 'country' | 'state';
-export type Overlay = 'normal' | 'support' | 'ppk' | 'flood';
-/** The one side menu that can be open at a time. */
-export type Panel = 'missions' | 'build' | 'inbox' | 'state';
+export * from './core';
 
-/** A building on the map: which type, and which plot it sits on. */
-export interface Placed {
-  buildingId: string;
-  slot: number;
-}
-
-export interface Construction extends Placed {
-  secondsLeft: number;
-  total: number;
-}
-
-export interface Toast {
-  id: number;
-  text: string;
-  tone: 'info' | 'good' | 'bad';
-}
-
-export interface GameState {
-  partyId: PartyId;
-  hqLevel: number;
-  treasury: number; // RM million
-  capital: number; // Political Capital
-  capitalCap: number;
-  uncollected: number; // RM million waiting at the home state
-  collectRate: number; // RM million per second (sped up for the prototype)
-  collectCap: number;
-  metrics: Record<MetricId, number>;
-  ppk: number; // enemy influence, %
-  selected: StateId;
-  zoom: Zoom;
-  overlay: Overlay;
-  district: string | null;
-  built: Placed[];
-  inbox: string[];
-  activeEvent: { id: string; chosen: number | null } | null;
-  raidActive: boolean;
-  raidSecondsLeft: number;
-  builders: number;
-  constructions: Construction[];
-  quests: Quest[];
-  toasts: Toast[];
-  hqOpen: boolean;
-  panel: Panel | null;
-}
-
-const START: Record<PartyId, {
-  treasury: number; rate: number; metrics: Record<MetricId, number>; ppk: number;
-}> = {
-  pakat: {
-    treasury: 186, rate: 0.6, ppk: 24,
-    metrics: { happiness: 62, corruption: 31, unemployment: 3.1, gdpGrowth: 5.4, inflation: 2.0, cohesion: 58, debt: 64, ringgit: 4.4 },
-  },
-  baris: {
-    treasury: 150, rate: 0.5, ppk: 27,
-    metrics: { happiness: 57, corruption: 44, unemployment: 3.4, gdpGrowth: 5.9, inflation: 2.2, cohesion: 60, debt: 64, ringgit: 4.4 },
-  },
-  perikanan: {
-    treasury: 70, rate: 0.25, ppk: 31,
-    metrics: { happiness: 66, corruption: 35, unemployment: 4.2, gdpGrowth: 3.6, inflation: 1.9, cohesion: 52, debt: 64, ringgit: 4.4 },
-  },
-  gps: {
-    treasury: 240, rate: 0.7, ppk: 18,
-    metrics: { happiness: 63, corruption: 38, unemployment: 3.6, gdpGrowth: 4.1, inflation: 1.8, cohesion: 71, debt: 64, ringgit: 4.4 },
-  },
-  grs: {
-    treasury: 95, rate: 0.4, ppk: 26,
-    metrics: { happiness: 51, corruption: 47, unemployment: 6.1, gdpGrowth: 3.2, inflation: 1.9, cohesion: 63, debt: 64, ringgit: 4.4 },
-  },
+// Same opening values for every party at Level 1. Regions start to differ at Level 3.
+const BASE_METRICS: Record<MetricId, number> = {
+  happiness: L1.startHappiness, corruption: 35, unemployment: 3.4, gdpGrowth: 4.5, inflation: 2.0, cohesion: 60, debt: 64, ringgit: 4.4,
 };
 
-export function initialState(partyId: PartyId): GameState {
-  const s = START[partyId];
+function common(partyId: PartyId, tickSeconds: number, seed: number) {
   return {
     partyId,
-    hqLevel: 3,
-    treasury: s.treasury,
-    capital: 42,
     capitalCap: 100,
-    uncollected: 9,
-    collectRate: s.rate,
-    collectCap: 40,
-    metrics: { ...s.metrics },
-    ppk: s.ppk,
     selected: PARTIES[partyId].homeState,
-    zoom: 'state',
-    overlay: 'normal',
+    zoom: 'state' as Zoom,
+    overlay: 'normal' as Overlay,
     district: null,
-    built: [],
-    inbox: ['flash-flood', 'developer-gift'],
     activeEvent: null,
-    raidActive: true,
-    raidSecondsLeft: 1 * 3600 + 45 * 60 + 12,
-    builders: 2,
-    constructions: [{ buildingId: 'flood', slot: 0, secondsLeft: 3 * 3600 + 20 * 60, total: 4 * 3600 }],
-    quests: QUESTS.map((q) => ({ ...q })),
     toasts: [],
     hqOpen: false,
     panel: null,
+    clock: { quarter: 0, elapsed: 0, speed: 1 as Speed, paused: true, tickSeconds },
+    seed,
+    nextId: 10,
+    usedThisQuarter: { gotong: false, fundraiser: false },
+    stats: { fixed: 0, councilFixed: 0, gotongDone: 0 },
+    happyStreak: 0,
+    goalsDone: [],
+    ledger: [],
+    reports: [],
+    unread: 0,
+    showReport: false,
+    openComplaint: null,
+    levelUpOpen: false,
+    menuOpen: false,
   };
 }
 
+/** A new game: Level 1, Party Branch leader in the party's home town. */
+export function newCampaign(partyId: PartyId, tickSeconds = CLOCK.tickSeconds, seed = 20260101): GameState {
+  const s: GameState = {
+    ...common(partyId, tickSeconds, seed),
+    mode: 'campaign',
+    hqLevel: 1,
+    treasury: k(L1.startFunds),
+    capital: 0,
+    uncollected: 0,
+    collectRate: 0,
+    collectCap: 0,
+    metrics: { ...BASE_METRICS },
+    ppk: 0,
+    built: [],
+    inbox: [],
+    raidActive: false,
+    raidLeft: 0,
+    builders: L1.contractors,
+    constructions: [],
+    quests: [],
+    complaints: startingComplaints(),
+    quarterStart: {},
+    intro: 'welcome',
+  };
+  return { ...s, quarterStart: snapshot(s) };
+}
+
+// The old Level 3 screen. Kept playable from the menu until Milestone 3 replaces it.
+const PROTO: Record<PartyId, { treasury: number; rate: number; metrics: Partial<Record<MetricId, number>>; ppk: number }> = {
+  pakat: { treasury: 186, rate: 27, ppk: 24, metrics: { happiness: 62 } },
+  baris: { treasury: 150, rate: 22, ppk: 27, metrics: { happiness: 57 } },
+  perikanan: { treasury: 70, rate: 11, ppk: 31, metrics: { happiness: 66 } },
+  gps: { treasury: 240, rate: 31, ppk: 18, metrics: { happiness: 63 } },
+  grs: { treasury: 95, rate: 18, ppk: 26, metrics: { happiness: 51 } },
+};
+
+export function newPrototype(partyId: PartyId, tickSeconds = CLOCK.tickSeconds): GameState {
+  const p = PROTO[partyId];
+  const s: GameState = {
+    ...common(partyId, tickSeconds, 7),
+    mode: 'prototype',
+    hqLevel: 3,
+    treasury: p.treasury,
+    capital: 42,
+    uncollected: 9,
+    collectRate: p.rate,
+    collectCap: 40,
+    metrics: { ...BASE_METRICS, ...p.metrics },
+    ppk: p.ppk,
+    built: [],
+    inbox: ['flash-flood', 'developer-gift'],
+    raidActive: true,
+    raidLeft: 0.6,
+    builders: 2,
+    constructions: [{ buildingId: 'flood', slot: 0, left: 0.8, total: 1 }],
+    quests: QUESTS.map((q) => ({ ...q })),
+    complaints: [],
+    quarterStart: {},
+    intro: null,
+    clock: { quarter: 0, elapsed: 0, speed: 1, paused: false, tickSeconds },
+  };
+  return { ...s, quarterStart: snapshot(s) };
+}
+
 export type Action =
-  | { type: 'tick' }
+  | { type: 'time'; dt: number }
+  | { type: 'togglePause' }
+  | { type: 'setSpeed'; speed: Speed }
   | { type: 'collect' }
   | { type: 'select'; id: StateId }
   | { type: 'setZoom'; zoom: Zoom }
@@ -131,71 +133,102 @@ export type Action =
   | { type: 'closeHq' }
   | { type: 'togglePanel'; panel: Panel }
   | { type: 'closePanel' }
-  | { type: 'escape' }
   | { type: 'claimQuest'; id: string }
-  | { type: 'setParty'; partyId: PartyId };
-
-let toastId = 0;
-const withToast = (s: GameState, text: string, tone: Toast['tone'] = 'info'): GameState => ({
-  ...s,
-  toasts: [...s.toasts.slice(-2), { id: ++toastId, text, tone }],
-});
-
-export const storageCap = (s: GameState) =>
-  HQ_LEVELS.find((l) => l.level === s.hqLevel)!.storageCap;
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-export function applyEffects(s: GameState, e: Effects): GameState {
-  const metrics = { ...s.metrics };
-  for (const [id, delta] of Object.entries(e.metrics ?? {})) {
-    const def = METRICS.find((m) => m.id === id)!;
-    metrics[id as MetricId] = clamp(+(metrics[id as MetricId] + delta!).toFixed(1), def.min, def.max);
-  }
-  return {
-    ...s,
-    metrics,
-    treasury: clamp(s.treasury + (e.treasury ?? 0), 0, storageCap(s)),
-    capital: clamp(s.capital + (e.capital ?? 0), 0, s.capitalCap),
-    ppk: clamp(s.ppk + (e.ppk ?? 0), 0, 100),
-  };
-}
+  | { type: 'openComplaint'; id: number }
+  | { type: 'closeComplaint' }
+  | { type: 'fix'; id: number; method: FixMethod }
+  | { type: 'fundraiser' }
+  | { type: 'levelUp' }
+  | { type: 'closeLevelUp' }
+  | { type: 'dismissReport' }
+  | { type: 'hideReport' }
+  | { type: 'toggleMenu' }
+  | { type: 'showPicker' }
+  | { type: 'newGame'; partyId: PartyId; seed: number }
+  | { type: 'startPlaying' }
+  | { type: 'loadPrototype'; partyId: PartyId }
+  | { type: 'loadState'; state: GameState }
+  | { type: 'escape' };
 
 export const FAST_TRACK_COST = 5;
 
-export function reducer(s: GameState, a: Action): GameState {
-  switch (a.type) {
-    case 'tick': {
-      let next: GameState = {
-        ...s,
-        uncollected: Math.min(s.collectCap, s.uncollected + s.collectRate),
-        raidSecondsLeft: Math.max(0, s.raidSecondsLeft - 1),
-        constructions: s.constructions.map((c) => ({ ...c, secondsLeft: c.secondsLeft - 1 })),
-      };
-      for (const c of next.constructions.filter((c) => c.secondsLeft <= 0)) next = completeBuild(next, c);
-      if (s.raidActive && next.raidSecondsLeft === 0) {
-        const ignore = EVENTS['ppk-fake-news'].choices.at(-1)!;
-        next = withToast(
-          { ...applyEffects(next, ignore.effects), raidActive: false },
-          'You did not respond to the PPK raid. The rumour spread unchecked.',
-          'bad',
-        );
-      }
-      return next;
+/** Move timers forward by part of a quarter. */
+function progress(s: GameState, frac: number): GameState {
+  if (s.mode === 'campaign') return progressJobs(s, frac);
+  let next: GameState = {
+    ...s,
+    uncollected: Math.min(s.collectCap, s.uncollected + s.collectRate * frac),
+    constructions: s.constructions.map((c) => ({ ...c, left: c.left - frac })),
+    raidLeft: s.raidActive ? Math.max(0, s.raidLeft - frac) : s.raidLeft,
+  };
+  for (const c of next.constructions.filter((x) => x.left <= 1e-9)) next = completeBuild(next, c);
+  if (next.raidActive && next.raidLeft <= 0) {
+    const ignore = EVENTS['ppk-fake-news'].choices.at(-1)!;
+    next = withToast(
+      { ...applyEffects(next, ignore.effects, 'PPK raid left unanswered'), raidActive: false },
+      'You did not respond to the PPK raid. The rumour spread unchecked.',
+      'bad',
+    );
+  }
+  return next;
+}
+
+/** The end of a quarter: the world moves, then a report explains what changed. */
+export function endQuarter(s0: GameState): GameState {
+  let s = s0;
+  let notes: string[] = [];
+  if (s.mode === 'campaign') ({ s, notes } = endQuarterL1(s));
+  const report = buildReport(s, notes);
+  const next: GameState = {
+    ...s,
+    clock: { ...s.clock, quarter: s.clock.quarter + 1 },
+    ledger: [],
+    reports: [report, ...s.reports].slice(0, 8),
+    unread: s.unread + 1,
+    showReport: true,
+  };
+  return { ...next, quarterStart: snapshot(next) };
+}
+
+/** Advance the clock by dt real seconds. Stops for pauses and open decisions. */
+export function advanceTime(s: GameState, dt: number): GameState {
+  if (s.clock.paused || decisionOpen(s) || dt <= 0) return s;
+  let left = dt * s.clock.speed;
+  let next = s;
+  // Step quarter by quarter so a long dt can't skip an end-of-quarter.
+  while (left > 0) {
+    const room = next.clock.tickSeconds - next.clock.elapsed;
+    const step = Math.min(left, room);
+    next = progress({ ...next, clock: { ...next.clock, elapsed: next.clock.elapsed + step } }, step / next.clock.tickSeconds);
+    left -= step;
+    if (next.clock.elapsed >= next.clock.tickSeconds - 1e-9) {
+      next = endQuarter({ ...next, clock: { ...next.clock, elapsed: 0 } });
     }
+  }
+  return next;
+}
+
+function inner(s: GameState, a: Action): GameState {
+  switch (a.type) {
+    case 'time':
+      return advanceTime(s, a.dt);
+    case 'togglePause':
+      return { ...s, clock: { ...s.clock, paused: !s.clock.paused } };
+    case 'setSpeed':
+      return { ...s, clock: { ...s.clock, speed: a.speed, paused: false } };
     case 'collect': {
       const room = storageCap(s) - s.treasury;
       const amount = Math.min(room, s.uncollected);
       if (amount <= 0) return withToast(s, 'Treasury is full. Upgrade Party HQ for more storage.', 'bad');
-      return { ...s, treasury: s.treasury + amount, uncollected: s.uncollected - amount };
+      return { ...applyEffects(s, { treasury: amount }, 'State revenue collected'), uncollected: s.uncollected - amount };
     }
     case 'select':
-      return { ...s, selected: a.id, panel: s.zoom === 'country' ? 'state' : s.panel };
+      return { ...s, selected: a.id, panel: s.zoom === 'country' ? 'details' : s.panel };
     case 'setZoom':
       return {
         ...s, zoom: a.zoom, district: null,
         selected: a.zoom === 'state' ? PARTIES[s.partyId].homeState : s.selected,
-        panel: a.zoom === 'country' ? 'state' : s.panel === 'state' ? null : s.panel,
+        panel: a.zoom === 'country' ? 'details' : s.panel === 'details' ? null : s.panel,
       };
     case 'setOverlay':
       return { ...s, overlay: a.overlay };
@@ -205,10 +238,11 @@ export function reducer(s: GameState, a: Action): GameState {
       return { ...s, activeEvent: { id: a.id, chosen: null } };
     case 'choose': {
       if (!s.activeEvent || s.activeEvent.chosen !== null) return s;
-      const choice = EVENTS[s.activeEvent.id].choices[a.index];
+      const ev = EVENTS[s.activeEvent.id];
+      const choice = ev.choices[a.index];
       if ((choice.cost?.treasury ?? 0) > s.treasury) return withToast(s, 'Not enough money in the treasury.', 'bad');
       if ((choice.cost?.capital ?? 0) > s.capital) return withToast(s, 'Not enough Political Capital.', 'bad');
-      const applied = applyEffects(s, choice.effects);
+      const applied = applyEffects(s, choice.effects, `${ev.title.replace(/\{.*?\}/g, '').trim()}: ${choice.label.toLowerCase()}`);
       return { ...applied, activeEvent: { ...s.activeEvent, chosen: a.index } };
     }
     case 'closeEvent': {
@@ -223,13 +257,13 @@ export function reducer(s: GameState, a: Action): GameState {
     }
     case 'build': {
       const b = BUILDINGS.find((x) => x.id === a.buildingId)!;
-      if (s.constructions.length >= s.builders) return withToast(s, 'All contractors are busy.', 'bad');
+      if (freeContractors(s) <= 0) return withToast(s, 'All contractors are busy.', 'bad');
       if (b.cost > s.treasury) return withToast(s, `Need RM ${b.cost}m to build ${b.name}.`, 'bad');
       const slot = freeSlot(s, b.id);
       if (slot < 0) return withToast(s, `No free plots left for ${b.name} in this state.`, 'bad');
-      const total = 2 * 3600;
+      const next = applyEffects(s, { treasury: -b.cost }, `Started building: ${b.name}`);
       return withToast(
-        { ...s, treasury: s.treasury - b.cost, constructions: [...s.constructions, { buildingId: b.id, slot, secondsLeft: total, total }] },
+        { ...next, constructions: [...next.constructions, { buildingId: b.id, slot, left: 1, total: 1 }] },
         `Construction started: ${b.name}`,
         'good',
       );
@@ -237,34 +271,75 @@ export function reducer(s: GameState, a: Action): GameState {
     case 'fastTrack': {
       if (s.capital < FAST_TRACK_COST) return withToast(s, 'Not enough Political Capital to fast-track.', 'bad');
       const c = s.constructions[a.index];
-      return completeBuild({ ...s, capital: s.capital - FAST_TRACK_COST }, c);
+      return completeBuild(applyEffects(s, { capital: -FAST_TRACK_COST }, `Fast-tracked: ${BUILDINGS.find((b) => b.id === c.buildingId)!.name}`), c);
     }
     case 'toast':
       return withToast(s, a.text, a.tone);
     case 'dismissToast':
       return { ...s, toasts: s.toasts.filter((t) => t.id !== a.id) };
     case 'toggleHq':
-      return { ...s, hqOpen: !s.hqOpen };
+      return { ...s, hqOpen: !s.hqOpen, menuOpen: false };
     case 'closeHq':
       return { ...s, hqOpen: false };
     case 'togglePanel':
-      return { ...s, panel: s.panel === a.panel ? null : a.panel };
+      return {
+        ...s,
+        panel: s.panel === a.panel ? null : a.panel,
+        menuOpen: false,
+        unread: a.panel === 'inbox' ? 0 : s.unread,
+        showReport: a.panel === 'inbox' ? false : s.showReport,
+      };
     case 'closePanel':
-      return { ...s, panel: null };
-    case 'escape':
-      // Close the topmost layer only: event, then Party HQ, then the side menu.
-      if (s.activeEvent) return reducer(s, { type: 'closeEvent' });
-      if (s.hqOpen) return { ...s, hqOpen: false };
       return { ...s, panel: null };
     case 'claimQuest': {
       const q = s.quests.find((x) => x.id === a.id);
       if (!q || q.claimed || q.progress < q.goal) return s;
-      const next = applyEffects({ ...s, quests: s.quests.map((x) => (x === q ? { ...x, claimed: true } : x)) }, q.effects);
+      const next = applyEffects({ ...s, quests: s.quests.map((x) => (x === q ? { ...x, claimed: true } : x)) }, q.effects, `Mission reward: ${q.title}`);
       return withToast(next, `Reward claimed: ${q.reward}`, 'good');
     }
-    case 'setParty':
-      return initialState(a.partyId);
+    case 'openComplaint':
+      return { ...s, openComplaint: a.id, menuOpen: false };
+    case 'closeComplaint':
+      return { ...s, openComplaint: null };
+    case 'fix':
+      return fixComplaint(s, a.id, a.method);
+    case 'fundraiser':
+      return fundraiser(s);
+    case 'levelUp':
+      if (!levelReady(s)) return s;
+      return { ...s, hqLevel: 2, levelUpOpen: true, panel: null };
+    case 'closeLevelUp':
+      return { ...s, levelUpOpen: false };
+    case 'dismissReport':
+      return { ...s, showReport: false, unread: Math.max(0, s.unread - 1) };
+    case 'hideReport':
+      return { ...s, showReport: false };
+    case 'toggleMenu':
+      return { ...s, menuOpen: !s.menuOpen };
+    case 'showPicker':
+      return { ...s, intro: 'pick', menuOpen: false, panel: null, hqOpen: false };
+    case 'newGame':
+      return newCampaign(a.partyId, s.clock.tickSeconds, a.seed);
+    case 'startPlaying':
+      return { ...s, intro: null, clock: { ...s.clock, paused: false } };
+    case 'loadPrototype':
+      return newPrototype(a.partyId, s.clock.tickSeconds);
+    case 'loadState':
+      return a.state;
+    case 'escape':
+      // Close the topmost layer only.
+      if (s.menuOpen) return { ...s, menuOpen: false };
+      if (s.openComplaint !== null) return { ...s, openComplaint: null };
+      if (s.activeEvent) return inner(s, { type: 'closeEvent' });
+      if (s.levelUpOpen) return { ...s, levelUpOpen: false };
+      if (s.hqOpen) return { ...s, hqOpen: false };
+      return { ...s, panel: null };
   }
+}
+
+export function reducer(s: GameState, a: Action): GameState {
+  const next = inner(s, a);
+  return next.mode === 'campaign' && next !== s ? latchGoals(next) : next;
 }
 
 /** First plot for this building type that is not built on or under construction. -1 if none. */
@@ -289,6 +364,7 @@ function completeBuild(s: GameState, c: Construction): GameState {
   const next = applyEffects(
     { ...s, quests, constructions: s.constructions.filter((x) => x !== c), built: [...s.built, { buildingId: c.buildingId, slot: c.slot }] },
     gains[b.id] ?? {},
+    `${b.name} finished`,
   );
   return withToast(next, `${b.name} complete!`, 'good');
 }
