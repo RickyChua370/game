@@ -28,7 +28,19 @@ export function parseSave(json: string | null, tickSeconds: number): LoadResult 
     const data = JSON.parse(json);
     if (data?.version !== SAVE_VERSION || !data.state) return { status: 'outdated' };
     const st = data.state as GameState;
-    return { status: 'ok', state: { ...st, ...TRANSIENT, clock: { ...st.clock, paused: true, tickSeconds } } };
+    // Fields added after version 1 shipped. Old saves get defaults instead of a reset.
+    const used: Partial<GameState['usedThisQuarter']> = st.usedThisQuarter ?? {};
+    const stats: Partial<GameState['stats']> = st.stats ?? {};
+    const upgraded: GameState = {
+      ...st,
+      usedThisQuarter: { gotong: !!used.gotong, fundraiser: !!used.fundraiser, rep: !!used.rep },
+      stats: {
+        fixed: stats.fixed ?? 0, councilFixed: stats.councilFixed ?? 0,
+        gotongDone: stats.gotongDone ?? 0, escalatedFixed: stats.escalatedFixed ?? 0,
+      },
+      recentKinds: st.recentKinds ?? [],
+    };
+    return { status: 'ok', state: { ...upgraded, ...TRANSIENT, clock: { ...st.clock, paused: true, tickSeconds } } };
   } catch {
     return { status: 'outdated' };
   }

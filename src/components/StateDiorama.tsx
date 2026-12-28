@@ -2,7 +2,7 @@ import { memo, useMemo, type Dispatch, type ReactNode } from 'react';
 import { BUILDINGS } from '../data/buildings';
 import { PARTIES } from '../data/parties';
 import { BUILDING_KIND, districtStats, townAt, type StateMap } from '../data/stateMaps';
-import { COMPLAINTS, SPOT_COUNT } from '../data/level1';
+import { COMPLAINTS, SPOT_COUNT, type ComplaintKind, type FixMethod } from '../data/level1';
 import { complaintTitle } from '../game/level1';
 import { formatMonths, formatRM, TOWN_NAMES } from '../game/selectors';
 import type { Action, GameState } from '../game/state';
@@ -239,7 +239,11 @@ export function complaintSpots(m: StateMap, homeTown: string): Pt2[] {
   return out.slice(0, SPOT_COUNT);
 }
 
-const KIND_TONE = { pothole: 'temptation', drain: 'flood', rubbish: 'rubbish' } as const;
+const KIND_TONE: Record<ComplaintKind, string> = {
+  pothole: 'temptation', drain: 'flood', rubbish: 'rubbish', tree: 'rubbish', aedes: 'temptation', lot: 'rubbish',
+  water: 'outside', streetlight: 'outside', school: 'outside', burning: 'outside',
+};
+const JOB_GLYPH: Record<FixMethod, string> = { contractor: 'hardhat', council: 'council', gotong: 'people', agency: 'report', rep: 'megaphone' };
 
 /** Level 1 markers: complaint pins, and the job under way at each one. */
 function ComplaintMarkers({ g, spots, dispatch }: { g: GameState; spots: Pt2[]; dispatch: Dispatch<Action> }) {
@@ -253,7 +257,7 @@ function ComplaintMarkers({ g, spots, dispatch }: { g: GameState; spots: Pt2[]; 
         if (!c.job) {
           return (
             <Pin key={c.id} at={at} ms={ms} glyph={def.glyph} tone={`${KIND_TONE[c.kind]} ${c.escalated ? 'worse' : ''}`}
-              label={`${complaintTitle(c)}. Tap to fix.`} caption={def.short}
+              label={`${complaintTitle(c)}. Tap to ${def.scope === 'outside' ? 'escalate' : 'fix'}.`} caption={def.short}
               onClick={() => dispatch({ type: 'openComplaint', id: c.id })} />
           );
         }
@@ -265,7 +269,7 @@ function ComplaintMarkers({ g, spots, dispatch }: { g: GameState; spots: Pt2[]; 
             <line y1="0" y2="-22" />
             <circle cy="-36" r={R} className="job-bg" />
             <circle cy="-36" r={R} className="job-ring" strokeDasharray={`${C * pct} ${C}`} transform="rotate(-90 0 -36)" />
-            <g transform="translate(0 -36)"><GlyphG name={c.job.method === 'council' ? 'council' : c.job.method === 'gotong' ? 'people' : 'hardhat'} size={14} stroke={2.2} /></g>
+            <g transform="translate(0 -36)"><GlyphG name={JOB_GLYPH[c.job.method]} size={14} stroke={2.2} /></g>
             <g className="pin-caption" transform="translate(0 12)">
               <rect x="-22" y="-9" width="44" height="18" rx="9" />
               <text y="4" textAnchor="middle">{formatMonths(c.job.left)}</text>

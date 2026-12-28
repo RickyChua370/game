@@ -6,7 +6,7 @@ A single-player game about building a Malaysian government, for players aged 15 
 
 **Design directions:** https://rickychua370.github.io/game/mockups/ shows the six visual styles that were explored. The game uses style 4, Diorama. Run locally with `npm run dev:mockups`.
 
-**Brief and specs:** the project brief is in `.kiro/steering/project-brief.md`. Each milestone has a spec in `docs/specs/`. Milestone 1 is `docs/specs/m1-clock-save-level1.md`.
+**Brief and specs:** the project brief is in `.kiro/steering/project-brief.md`. Each milestone has a spec in `docs/specs/`. Milestone 1 is `docs/specs/m1-clock-save-level1.md`, and the extra complaints are in `docs/specs/m1.1-more-complaints.md`.
 
 ![Level 1 in Klang](docs/screenshots/03-level1.png)
 
@@ -14,10 +14,13 @@ A single-player game about building a Malaysian government, for players aged 15 
 
 Pick a party, then start as its branch leader in its home town. Level 1 has three numbers: **Funds**, **Contractors** and **Happiness**.
 
-- **Complaints** (potholes, blocked drains, rubbish) appear as pins on the map. Tap one, or open **Aduan**, and choose how to fix it: hire a contractor (costs money, fast), report it to the council (free, slow, two at a time) or run a gotong-royong (free, drains and rubbish only, once a quarter). Short of money? Hold a fundraiser.
+- **Complaints** appear as pins on the map. There are 10 kinds, and new ones avoid repeating the last few.
+  - **Within your power:** potholes, blocked drains, rubbish, leaning trees, Aedes breeding spots and overgrown lots. Hire a contractor (costs money, fast), report it to the council (free, slow, two at a time) or run a gotong-royong (free, once a quarter, only for jobs residents can do safely).
+  - **Outside your power** (dashed pins): water cuts, broken street lights, leaking school roofs and open burning. The game names the body responsible, for example Air Selangor or the Department of Environment, and you escalate: report it (free, slow) or ask your ADUN or MP to push it (faster, one case a quarter).
+  - Every complaint has a "Did you know?" with its source. Short of money? Hold a fundraiser.
 - **The clock** runs one quarter (3 months) every 45 seconds. Pause with the button or the spacebar, and switch between 1×, 2× and 4×. It stops for decisions, when the tab is hidden and when the game is closed. There is no catch-up and no game over.
 - **Quarterly reports** explain every change in plain words, for example "Member dues +RM 5k" or "Blocked drain at Taman Bunga Raya: still not fixed −1".
-- **Goals** on the left card: fix 6 complaints, keep Happiness at 60 or more for 4 quarters in a row, and one of Treasurer (RM 25k), Organiser (3 gotong-royong) or Work the system (3 council fixes). Then tap **Level up**. Level 2 is a placeholder until Milestone 2.
+- **Goals** on the left card: fix 6 complaints, keep Happiness at 60 or more for 4 quarters in a row, and one of Treasurer (RM 25k), Organiser (3 gotong-royong) or Work the system (3 council fixes). Council reports and escalations both count as official channels. Then tap **Level up**. Level 2 is a placeholder until Milestone 2.
 - **Autosave** to this browser every 2 seconds. A saved game resumes paused. Start over from the ☰ menu.
 - Underlined words show the official term when tapped. **Butiran** shows your numbers and real state figures with source and year (DOSM 2024, Auditor-General's Report 2/2024).
 
@@ -31,6 +34,7 @@ The screen fits without scrolling on a 390 px phone and a 1366×640 laptop. The 
 | ![Goals done](docs/screenshots/08-goals-done.png) | ![Party HQ ladder](docs/screenshots/10-party-hq.png) |
 | ![Level 3 prototype](docs/screenshots/12-prototype.png) | ![1366×640 laptop](docs/screenshots/18-laptop-1366x640.png) |
 | ![Phone](docs/screenshots/14-phone-level1.png) | ![Phone report](docs/screenshots/17-phone-report.png) |
+| ![Outside your power](docs/screenshots/20-outside-complaint.png) | ![Phone: escalate](docs/screenshots/21-phone-outside.png) |
 
 Diorama maps exist for the five home states: Selangor (Pakat Harap), Kelantan (Perikanan National), Johor (Baris National), Sarawak (GPS) and Sabah (GRS).
 

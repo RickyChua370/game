@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COMPLAINTS, k, L1, METHODS, type FixMethod } from '../data/level1';
-import { freeContractors, type GameState } from './core';
+import { agencyFor, COMPLAINTS, costOf, isOutside, k, KINDS, L1, METHODS, type ComplaintKind, type FixMethod } from '../data/level1';
+import { PARTY_LIST } from '../data/parties';
+import { freeContractors, type Complaint, type GameState } from './core';
 import { levelReady, methodBlocked } from './level1';
 import { parseSave, serialize, SAVE_VERSION } from './save';
 import { advanceTime, newCampaign, newPrototype, reducer, type Action } from './state';
@@ -70,7 +71,7 @@ describe('complaints', () => {
   it('contractor costs money and a contractor, then raises Happiness', () => {
     const s0 = start();
     const s = run(s0, { type: 'fix', id: 1, method: 'contractor' });
-    expect(s.treasury).toBeCloseTo(s0.treasury - k(COMPLAINTS.pothole.cost));
+    expect(s.treasury).toBeCloseTo(s0.treasury - k(costOf('pothole')));
     expect(freeContractors(s)).toBe(L1.contractors - 1);
     const done = advanceTime(s, METHODS.contractor.quarters * T);
     expect(done.complaints.find((c) => c.id === 1)).toBeUndefined();
@@ -109,13 +110,83 @@ describe('complaints', () => {
   });
 });
 
+/** Swap the opening complaints for chosen kinds. */
+const withKinds = (s: GameState, ...kinds: ComplaintKind[]): GameState => ({
+  ...s,
+  complaints: kinds.map((kind, i): Complaint => ({ id: i + 1, kind, place: `Jalan ${i + 1}`, spot: i, age: 0, escalated: false, job: null })),
+});
+
+describe('outside complaints', () => {
+  it('can only be escalated, and say who is responsible', () => {
+    const s = withKinds(start(), 'water');
+    const c = s.complaints[0];
+    for (const m of ['contractor', 'council', 'gotong'] as FixMethod[]) expect(methodBlocked(s, c, m)).toMatch(/water operator/);
+    expect(methodBlocked(s, c, 'agency')).toBeNull();
+    expect(agencyFor('water', 'selangor')).toBe('Air Selangor');
+    expect(agencyFor('water', 'johor')).toBe('Ranhill SAJ');
+    expect(agencyFor('streetlight', 'sarawak')).toBe('Sarawak Energy');
+  });
+
+  it('a report is free, waits its turn, and residents feel the wait', () => {
+    let s = run(withKinds(start(), 'school'), { type: 'fix', id: 1, method: 'agency' });
+    expect(s.treasury).toBeCloseTo(k(L1.startFunds));
+    s = quarters(s, 1);
+    const waiting = s.reports[0].lines.find((l) => l.key === 'happiness')!.reasons.map((r) => r.text);
+    expect(waiting).toContain('Leaking school roof at Jalan 1: still waiting for the District Education Office (PPD)');
+    s = quarters(s, COMPLAINTS.school.scope === 'outside' ? COMPLAINTS.school.quarters - 1 : 0);
+    expect(s.complaints.find((c) => c.id === 1)).toBeUndefined();
+    expect(s.stats.escalatedFixed).toBe(1);
+  });
+
+  it('the ADUN or MP takes one case a quarter and is faster', () => {
+    const s = run(withKinds(start(), 'burning', 'water'), { type: 'fix', id: 1, method: 'rep' });
+    expect(methodBlocked(s, s.complaints[1], 'rep')).toMatch(/this quarter/);
+    const done = advanceTime(s, T / 2);
+    expect(done.complaints.find((c) => c.id === 1)).toBeUndefined();
+    expect(done.metrics.happiness).toBe(L1.startHappiness + METHODS.rep.happiness);
+    expect(methodBlocked(quarters(s, 1), quarters(s, 1).complaints.find((c) => c.id === 2)!, 'rep')).toBeNull();
+  });
+
+  it('escalations count towards "Work the system"', () => {
+    let s = withKinds(start(), 'water', 'streetlight', 'burning');
+    s = run(s, { type: 'fix', id: 1, method: 'agency' }, { type: 'fix', id: 2, method: 'agency' }, { type: 'fix', id: 3, method: 'agency' });
+    s = reducer(s, { type: 'time', dt: T });
+    expect(s.goalsDone).toContain('council3');
+  });
+
+  it('every home state has a named authority for every outside complaint', () => {
+    for (const p of PARTY_LIST) for (const kind of KINDS.filter(isOutside)) expect(agencyFor(kind, p.homeState)).not.toBe('');
+  });
+});
+
+describe('complaint variety', () => {
+  it('new complaints differ, outside ones wait a quarter and stay few', () => {
+    for (const seed of [1, 7, 42]) {
+      let s = reducer(newCampaign('pakat', T, seed), { type: 'startPlaying' });
+      const kinds = new Set<ComplaintKind>();
+      for (let i = 0; i < 10 * 8; i++) {
+        for (const c of s.complaints) kinds.add(c.kind);
+        if (s.clock.quarter < 1) expect(s.complaints.some((c) => isOutside(c.kind))).toBe(false);
+        expect(s.complaints.filter((c) => isOutside(c.kind)).length).toBeLessThanOrEqual(L1.maxOutside);
+        for (const c of s.complaints.filter((x) => !x.job)) {
+          const m = (['gotong', 'rep', 'contractor', 'agency', 'council'] as FixMethod[]).find((mm) => !methodBlocked(s, c, mm));
+          if (m) s = reducer(s, { type: 'fix', id: c.id, method: m });
+        }
+        s = reducer(s, { type: 'time', dt: T / 8 });
+      }
+      expect(kinds.size, `seed ${seed}`).toBeGreaterThanOrEqual(8);
+      expect([...kinds].some(isOutside), `seed ${seed}`).toBe(true);
+    }
+  });
+});
+
 /** A simple player: fix what you can, cheapest sensible method first. */
 function play(s0: GameState, maxQuarters: number) {
   let s = s0;
   const steps = maxQuarters * 8;
   for (let i = 0; i < steps && !levelReady(s); i++) {
     for (const c of s.complaints.filter((x) => !x.job)) {
-      const order: FixMethod[] = ['gotong', 'contractor', 'council'];
+      const order: FixMethod[] = ['gotong', 'rep', 'contractor', 'agency', 'council'];
       const m = order.find((mm) => !methodBlocked(s, c, mm));
       if (m) s = reducer(s, { type: 'fix', id: c.id, method: m });
     }
@@ -165,6 +236,23 @@ describe('save', () => {
     expect(r.state.panel).toBeNull();
     expect(r.state.complaints).toEqual(s.complaints);
     expect(r.state.clock.quarter).toBe(2);
+  });
+
+  it('loads a save from before escalation existed', () => {
+    const s = quarters(start(), 1);
+    const old = JSON.parse(serialize(s));
+    delete old.state.recentKinds;
+    delete old.state.stats.escalatedFixed;
+    delete old.state.usedThisQuarter.rep;
+    const r = parseSave(JSON.stringify(old), T);
+    expect(r.status).toBe('ok');
+    if (r.status !== 'ok') return;
+    expect(r.state.stats.escalatedFixed).toBe(0);
+    expect(r.state.usedThisQuarter.rep).toBe(false);
+    expect(r.state.recentKinds).toEqual([]);
+    const later = quarters(reducer(r.state, { type: 'togglePause' }), 3);
+    expect(later.clock.quarter).toBe(4);
+    expect(Number.isFinite(later.metrics.happiness)).toBe(true);
   });
 
   it('rejects other versions and broken data', () => {

@@ -2,14 +2,14 @@ import { useState, type Dispatch, type ReactNode } from 'react';
 import { BUILDINGS } from '../data/buildings';
 import { quarterName } from '../data/clock';
 import { EVENTS } from '../data/events';
-import { COMPLAINTS, L1, LEVEL1_GOALS, METHODS, type GoalDef } from '../data/level1';
+import { COMPLAINTS, L1, LEVEL1_GOALS, type GoalDef } from '../data/level1';
 import { METRICS, type MetricId } from '../data/metrics';
 import { PARTIES } from '../data/parties';
 import { HQ_LEVELS } from '../data/progression';
 import { STATE_MAPS } from '../data/stateMaps';
 import { STATES } from '../data/states';
 import { fill, formatMonths, formatRM, seatSplit, stateStatus, TOWN_NAMES } from '../game/selectors';
-import { complaintTitle, councilBusy, goalLabel, goalProgress, levelReady } from '../game/level1';
+import { complaintTitle, councilBusy, goalLabel, goalProgress, jobText, levelReady } from '../game/level1';
 import { FAST_TRACK_COST, freeContractors, freeSlot, type Action, type GameState, type LedgerKey, type Report } from '../game/state';
 import { Glyph } from '../render/Glyph';
 import { formatMetric, metricTone } from './TopBar';
@@ -141,24 +141,30 @@ function Aduan({ g, dispatch }: Props) {
         <span><Glyph name="hardhat" size={13} /> Contractors <b>{free}/{g.builders} free</b></span>
         <span><Glyph name="council" size={13} /> Council <b>{L1.councilSlots - councilBusy(g)}/{L1.councilSlots} free</b></span>
         <span><Glyph name="people" size={13} /> Gotong-royong <b>{g.usedThisQuarter.gotong ? 'used' : 'ready'}</b></span>
+        <span><Glyph name="megaphone" size={13} /> ADUN/MP <b>{g.usedThisQuarter.rep ? 'used' : 'ready'}</b></span>
       </div>
       {g.complaints.length === 0 && <p className="muted small">No complaints right now. New ones come in every quarter.</p>}
       <ul className="complaints">
         {[...g.complaints].sort((a, b) => Number(!!a.job) - Number(!!b.job) || b.age - a.age).map((c) => {
           const def = COMPLAINTS[c.kind];
+          const outside = def.scope === 'outside';
           return (
             <li key={c.id} className={`${c.job ? 'working' : ''} ${c.escalated ? 'worse' : ''}`}>
-              <span className="c-ic"><Glyph name={def.glyph} size={18} /></span>
+              <span className={`c-ic ${outside ? 'outside' : ''}`}><Glyph name={def.glyph} size={18} /></span>
               <div className="c-main">
                 <b>{complaintTitle(c)}</b>
                 {c.job ? (
                   <>
-                    <small>Being fixed {METHODS[c.job.method].short} · {formatMonths(c.job.left)} left</small>
+                    <small>{jobText(g, c)} · {formatMonths(c.job.left)} left</small>
                     <Bar pct={1 - c.job.left / c.job.total} className="c-bar" />
                   </>
-                ) : <small>{ageText(c.age, c.escalated)} · {def.malay}</small>}
+                ) : <small>{ageText(c.age, c.escalated)} · {outside ? 'Outside your power' : def.malay}</small>}
               </div>
-              {!c.job && <button className="btn green" onClick={() => dispatch({ type: 'openComplaint', id: c.id })}>Fix</button>}
+              {!c.job && (
+                <button className={`btn ${outside ? 'blue' : 'green'}`} onClick={() => dispatch({ type: 'openComplaint', id: c.id })}>
+                  {outside ? 'Escalate' : 'Fix'}
+                </button>
+              )}
             </li>
           );
         })}
