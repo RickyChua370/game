@@ -3,7 +3,8 @@ export const CLOCK = {
   /** Real seconds per quarter at 1× speed. Add ?tick=N to the URL to change it while testing. */
   tickSeconds: 45,
   speeds: [1, 2, 4] as const,
-  startYear: 2026,
+  // The player graduates in 2027 and takes over the branch the same year.
+  startYear: 2027,
 };
 
 export type Speed = (typeof CLOCK.speeds)[number];

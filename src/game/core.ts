@@ -7,11 +7,12 @@ import { HQ_LEVELS } from '../data/progression';
 import type { Quest } from '../data/quests';
 import type { StateId } from '../data/states';
 import type { Speed } from '../data/clock';
+import type { CoachId, Lang, Speaker, Text, VisionId } from '../data/story';
 
 export type Zoom = 'country' | 'state';
 export type Overlay = 'normal' | 'support' | 'ppk' | 'flood';
 /** The one side menu that can be open at a time. */
-export type Panel = 'aduan' | 'build' | 'inbox' | 'details';
+export type Panel = 'aduan' | 'build' | 'inbox' | 'details' | 'vision';
 /** campaign: the real game from Level 1. prototype: the old Level 3 screen, kept until Milestone 3. */
 export type Mode = 'campaign' | 'prototype';
 
@@ -25,6 +26,32 @@ export interface Placed {
 export interface Construction extends Placed {
   left: number;
   total: number;
+}
+
+export interface Story {
+  /** opening scenes, then the tutorial, then the tape, then normal play. */
+  phase: 'opening' | 'tutorial' | 'tape' | 'done';
+  /** Page of the opening or the tape. */
+  page: number;
+  /** Tutorial step (index into TUTORIAL). */
+  step: number;
+  /** Replaying the tape from Vision 2050 during play. */
+  replay: boolean;
+  /** One-off coach lines already shown. */
+  seen: CoachId[];
+  struggles: number;
+  lastStruggleQ: number;
+  /** Happiness is below the struggle line; resets once it recovers. */
+  low: boolean;
+}
+
+export interface Coach {
+  key: number;
+  id: CoachId;
+  who: Speaker;
+  lines: Text[];
+  /** Complaint to point at on the map. */
+  complaint?: number;
 }
 
 export interface Toast {
@@ -130,8 +157,17 @@ export interface GameState {
   unread: number;
   showReport: boolean;
   openComplaint: number | null;
-  /** Onboarding overlay: party picker, then the welcome card. */
-  intro: 'pick' | 'welcome' | null;
+  /** The party picker, shown before a new game starts. */
+  intro: 'pick' | null;
+  playerName: string;
+  /** Language of the story text. The rest of the interface is in English. */
+  lang: Lang;
+  story: Story;
+  /** Mak Som or Aina speaking during play. Not saved. */
+  coach: Coach | null;
+  /** Quarters in a row each Vision 2050 goal has held at the threshold. */
+  visionStreak: Partial<Record<VisionId, number>>;
+  visionDone: VisionId[];
   levelUpOpen: boolean;
   menuOpen: boolean;
 }
@@ -215,4 +251,5 @@ export function freeContractors(s: GameState) {
 
 /** The clock stops while the player is deciding something. */
 export const decisionOpen = (s: GameState) =>
-  s.activeEvent !== null || s.openComplaint !== null || s.intro !== null || s.levelUpOpen;
+  s.activeEvent !== null || s.openComplaint !== null || s.intro !== null || s.levelUpOpen
+  || (s.mode === 'campaign' && (s.story.phase !== 'done' || s.story.replay));

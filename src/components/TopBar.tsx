@@ -7,6 +7,8 @@ import { formatRM, roleTitle, seatSplit } from '../game/selectors';
 import { freeContractors, storageCap, type Action, type GameState } from '../game/state';
 import { loadGame } from '../game/save';
 import { Glyph } from '../render/Glyph';
+import type { Lang } from '../data/story';
+import { CreditsModal } from './Story';
 
 export function metricTone(def: MetricDef, v: number) {
   const span = def.max - def.min;
@@ -98,7 +100,7 @@ function ClockControl({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action
   );
 }
 
-function Menu({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
+function Menu({ g, dispatch, onCredits }: { g: GameState; dispatch: Dispatch<Action>; onCredits: () => void }) {
   const [confirm, setConfirm] = useState(false);
   if (!g.menuOpen) return null;
   const back = () => {
@@ -132,6 +134,16 @@ function Menu({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
             </label>
           </>
         )}
+      {g.mode === 'campaign' && (
+        <label className="menu-row">
+          <span>Story language</span>
+          <select value={g.lang} onChange={(e) => dispatch({ type: 'setLang', lang: e.target.value as Lang })}>
+            <option value="en">English</option>
+            <option value="ms">Bahasa Malaysia</option>
+          </select>
+        </label>
+      )}
+      <button role="menuitem" onClick={() => { dispatch({ type: 'toggleMenu' }); onCredits(); }}>Credits</button>
       <p className="menu-note">
         {g.mode === 'campaign' ? 'Your game saves automatically in this browser.' : 'The Level 3 prototype is a preview and is not saved.'}
         {' '}1 quarter = {g.clock.tickSeconds} s at 1×.
@@ -141,6 +153,7 @@ function Menu({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
 }
 
 export function TopBar({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
+  const [credits, setCredits] = useState(false);
   const party = PARTIES[g.partyId];
   const numbers = mainNumbers(g);
   const shown = new Set(numbers.map((n) => n.id));
@@ -163,7 +176,7 @@ export function TopBar({ g, dispatch }: { g: GameState; dispatch: Dispatch<Actio
         <button className="menu-btn glass" onClick={() => dispatch({ type: 'toggleMenu' })} aria-label="Menu" aria-expanded={g.menuOpen}>
           <Glyph name="menu" size={18} stroke={2.2} />
         </button>
-        <Menu g={g} dispatch={dispatch} />
+        <Menu g={g} dispatch={dispatch} onCredits={() => setCredits(true)} />
       </div>
 
       {alerts.length > 0 && (
@@ -176,6 +189,7 @@ export function TopBar({ g, dispatch }: { g: GameState; dispatch: Dispatch<Actio
         </div>
       )}
       {g.mode === 'prototype' && <div className="proto-tag">Level 3 prototype · {STATES[party.homeState].name} · not saved</div>}
+      {credits && <CreditsModal onClose={() => setCredits(false)} />}
     </header>
   );
 }

@@ -9,6 +9,8 @@ import { HQ_LEVELS } from '../data/progression';
 import { STATE_MAPS } from '../data/stateMaps';
 import { STATES } from '../data/states';
 import { fill, formatMonths, formatRM, seatSplit, stateStatus, TOWN_NAMES } from '../game/selectors';
+import { tutorialTarget } from '../game/story';
+import { VisionPanel } from './Story';
 import { complaintTitle, councilBusy, goalLabel, goalProgress, jobText, levelReady } from '../game/level1';
 import { FAST_TRACK_COST, freeContractors, freeSlot, type Action, type GameState, type LedgerKey, type Report } from '../game/state';
 import { Glyph } from '../render/Glyph';
@@ -100,8 +102,8 @@ export function GoalsCard({ g, dispatch }: Props) {
   );
 }
 
-const PANEL_TITLE = { aduan: 'Aduan', build: 'Bina', inbox: 'Peti Masuk' } as const;
-const PANEL_SUB = { aduan: 'Complaints from residents', build: 'Build projects', inbox: 'Reports and decisions' } as const;
+const PANEL_TITLE = { aduan: 'Aduan', build: 'Bina', inbox: 'Peti Masuk', vision: 'Wawasan 2050' } as const;
+const PANEL_SUB = { aduan: 'Complaints from residents', build: 'Build projects', inbox: 'Reports and decisions', vision: 'Vision 2050: Tok Harun\'s five hopes' } as const;
 
 /** The single side menu. Opened from the dock, the numbers, or by clicking a state. */
 export function Drawer({ g, dispatch }: Props) {
@@ -122,6 +124,7 @@ export function Drawer({ g, dispatch }: Props) {
         {g.panel === 'aduan' && <Aduan g={g} dispatch={dispatch} />}
         {g.panel === 'build' && <Build g={g} dispatch={dispatch} />}
         {g.panel === 'inbox' && <Inbox g={g} dispatch={dispatch} />}
+        {g.panel === 'vision' && <VisionPanel g={g} dispatch={dispatch} />}
       </div>
     </aside>
   );
@@ -135,6 +138,7 @@ function ageText(age: number, escalated: boolean) {
 
 function Aduan({ g, dispatch }: Props) {
   const free = freeContractors(g);
+  const target = tutorialTarget(g).complaint;
   return (
     <>
       <div className="capacity">
@@ -149,7 +153,7 @@ function Aduan({ g, dispatch }: Props) {
           const def = COMPLAINTS[c.kind];
           const outside = def.scope === 'outside';
           return (
-            <li key={c.id} className={`${c.job ? 'working' : ''} ${c.escalated ? 'worse' : ''}`}>
+            <li key={c.id} className={`${c.job ? 'working' : ''} ${c.escalated ? 'worse' : ''} ${c.id === target ? 'tut' : ''}`}>
               <span className={`c-ic ${outside ? 'outside' : ''}`}><Glyph name={def.glyph} size={18} /></span>
               <div className="c-main">
                 <b>{complaintTitle(c)}</b>

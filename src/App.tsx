@@ -5,6 +5,7 @@ import { CountryDiorama } from './components/CountryDiorama';
 import { ComplaintModal, EventModal, HqModal, Intro, LevelUpModal, ReportCard } from './components/Modals';
 import { StateDiorama } from './components/StateDiorama';
 import { Drawer, GoalsCard } from './components/SidePanels';
+import { CoachBubble, StoryOverlay } from './components/Story';
 import { TopBar } from './components/TopBar';
 import { CLOCK } from './data/clock';
 import { PARTIES } from './data/parties';
@@ -21,7 +22,7 @@ function tickFromUrl() {
 function boot(): GameState {
   const tick = tickFromUrl();
   const r = loadGame(tick);
-  if (r.status === 'ok') return withToast(r.state, 'Welcome back. Press play to carry on.');
+  if (r.status === 'ok') return r.state.story.phase === 'done' ? withToast(r.state, 'Welcome back. Press play to carry on.') : r.state;
   const fresh: GameState = { ...newCampaign('pakat', tick), intro: 'pick' };
   return r.status === 'outdated' ? withToast(fresh, 'Your saved game was from an older version, so a new game starts.', 'bad') : fresh;
 }
@@ -73,6 +74,14 @@ export default function App() {
     return () => clearTimeout(t);
   }, [g.toasts]);
 
+  // Coach lines go away on their own; the tutorial bubble stays until its step is done.
+  const coachKey = g.coach?.key;
+  useEffect(() => {
+    if (coachKey === undefined) return;
+    const t = setTimeout(() => dispatch({ type: 'dismissCoach' }), 12000);
+    return () => clearTimeout(t);
+  }, [coachKey]);
+
   // The quarter report tucks itself away after a while; it stays in Peti Masuk.
   const reportQ = g.showReport ? g.reports[0]?.quarter : undefined;
   useEffect(() => {
@@ -99,6 +108,7 @@ export default function App() {
       <OverlayBar g={g} dispatch={dispatch} />
       <ReportCard g={g} dispatch={dispatch} />
       <Dock g={g} dispatch={dispatch} />
+      <CoachBubble g={g} dispatch={dispatch} />
 
       <div className="toasts" aria-live="polite">
         {g.toasts.map((t) => <div key={t.id} className={`toast glass ${t.tone}`}>{t.text}</div>)}
@@ -108,6 +118,7 @@ export default function App() {
       <ComplaintModal g={g} dispatch={dispatch} />
       <HqModal g={g} dispatch={dispatch} />
       <LevelUpModal g={g} dispatch={dispatch} />
+      <StoryOverlay g={g} dispatch={dispatch} />
       <Intro g={g} dispatch={dispatch} />
     </div>
   );
