@@ -323,6 +323,10 @@
 .chips .bad { background: #fde2e1; color: #9a2622; }
 .dyk { font-size: 13px; line-height: 1.5; background: #e6f2fb; border-radius: 12px; padding: 10px 12px; margin: 12px 0; }
 .dyk b { color: #1f6aa5; }
+.dyk .src { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
+.not-yours { display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.45; background: #eef0fa; border-radius: 12px; padding: 9px 12px; margin: 0 0 10px; }
+.not-yours > b { display: flex; align-items: center; gap: 5px; color: #4a52a8; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.c-ic.outside { background: #e4e7f7; color: #4a52a8; }
 
 .dialog.hq { width: min(600px, 94vw); padding: 16px 18px 18px; }
 .hq-head { position: relative; margin-bottom: 10px; }
@@ -470,6 +474,8 @@
 .scene .job { color: #2a7cc0; }
 .scene .job.council { color: #7a6d52; } .scene .job.council .job-ring { stroke: #b39a62; }
 .scene .job.gotong { color: #2f7a3c; } .scene .job.gotong .job-ring { stroke: #3f9a5a; }
+.scene .job.agency, .scene .job.rep { color: #4a52a8; } .scene .job.agency .job-ring, .scene .job.rep .job-ring { stroke: #6a72c8; }
+.scene .pin.outside { color: #4a52a8; } .scene .pin.outside circle:not(.pin-pulse) { stroke: #6a72c8; stroke-dasharray: 5 3; }
 .scene .town-label.home { font-size: 16px; }
 .scene .district.quiet { pointer-events: none; stroke-opacity: 0.35; }
 

@@ -2,11 +2,11 @@ import type { Dispatch } from 'react';
 import { EVENTS, type Effects, type EventKind } from '../data/events';
 import { METRICS } from '../data/metrics';
 import { quarterName } from '../data/clock';
-import { COMPLAINTS, METHODS, type FixMethod } from '../data/level1';
+import { COMPLAINTS, costOf, METHODS, methodQuarters, methodsFor, methodText } from '../data/level1';
 import { PARTIES, PARTY_LIST, type PartyId } from '../data/parties';
 import { HQ_LEVELS } from '../data/progression';
 import { STATES } from '../data/states';
-import { complaintTitle, fillPlace, methodBlocked } from '../game/level1';
+import { agencyOf, complaintTitle, fillPlace, homeState, methodBlocked } from '../game/level1';
 import { fill, formatMonths, formatRM, TOWN_NAMES } from '../game/selectors';
 import { ReportView } from './SidePanels';
 import type { Action, GameState } from '../game/state';
@@ -153,17 +153,23 @@ export function HqModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<Acti
   );
 }
 
-/** One complaint, three ways to fix it. Each shows its cost, its delay and who wins or loses. */
+/**
+ * One complaint and the ways to deal with it. Branch problems: fix it yourself three ways.
+ * Outside problems: say who is responsible and offer two ways to escalate.
+ * Each choice shows its cost, its delay and who wins or loses.
+ */
 export function ComplaintModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
   const c = g.complaints.find((x) => x.id === g.openComplaint);
   if (!c) return null;
   const def = COMPLAINTS[c.kind];
+  const state = homeState(g);
+  const outside = def.scope === 'outside';
   const close = () => dispatch({ type: 'closeComplaint' });
   return (
     <div className="backdrop" onClick={close}>
       <div className="dialog glass complaint" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal aria-label={complaintTitle(c)}>
         <div className="cm-head">
-          <span className="c-ic big"><Glyph name={def.glyph} size={24} /></span>
+          <span className={`c-ic big ${outside ? 'outside' : ''}`}><Glyph name={def.glyph} size={24} /></span>
           <div>
             <small>Aduan · {def.malay}</small>
             <h2>{complaintTitle(c)}</h2>
@@ -172,26 +178,36 @@ export function ComplaintModal({ g, dispatch }: { g: GameState; dispatch: Dispat
         </div>
         <div className="ev-body">
           <p>{fillPlace(def.body, c.place)}{c.age > 0 && ` Reported ${c.age} quarter${c.age > 1 ? 's' : ''} ago.`}{c.escalated && ' It is getting worse.'}</p>
+          {outside && (
+            <div className="not-yours">
+              <b><Glyph name="arrowUp" size={13} stroke={2.4} /> Outside your power</b>
+              <span>{def.notYours} This is a job for <b>{agencyOf(g, c.kind)}</b>, so you escalate it.</span>
+            </div>
+          )}
           <div className="choices">
-            {(Object.keys(METHODS) as FixMethod[]).map((m) => {
+            {methodsFor(c.kind).map((m) => {
               const md = METHODS[m];
               const blocked = methodBlocked(g, c, m);
               return (
-                <button key={m} className="choice method" disabled={!!blocked} onClick={() => dispatch({ type: 'fix', id: c.id, method: m })}>
+                <button key={m} className={`choice method ${m}`} disabled={!!blocked} onClick={() => dispatch({ type: 'fix', id: c.id, method: m })}>
                   <span className="m-main">
-                    <b>{md.label}</b>
-                    <small>{blocked ?? md.tradeOff}</small>
+                    <b>{methodText(c.kind, state, md.label)}</b>
+                    <small>{blocked ?? methodText(c.kind, state, md.tradeOff)}</small>
                   </span>
                   <span className="m-tags">
-                    <em>{m === 'contractor' ? <><Glyph name="coin" size={11} stroke={2.2} /> RM {def.cost}k</> : 'Free'}</em>
-                    <em><Glyph name="clock" size={11} stroke={2.2} /> {formatMonths(md.quarters)}</em>
+                    <em>{m === 'contractor' ? <><Glyph name="coin" size={11} stroke={2.2} /> RM {costOf(c.kind)}k</> : 'Free'}</em>
+                    <em><Glyph name="clock" size={11} stroke={2.2} /> {formatMonths(methodQuarters(c.kind, m))}</em>
                     <em className="good"><Glyph name="heart" size={11} stroke={2.2} /> +{md.happiness}</em>
+                    {m === 'rep' && <em>1 a quarter</em>}
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="dyk"><b>Did you know?</b> {def.didYouKnow}</div>
+          <div className="dyk">
+            <b>Did you know?</b> {def.didYouKnow}
+            {def.source && <small className="src">Source: {def.source}</small>}
+          </div>
           <small className="hint">The clock is paused while you decide.</small>
         </div>
       </div>
@@ -271,7 +287,7 @@ export function Intro({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action
           <h2>Welcome, branch leader of {town}</h2>
           <p>You run the {party.short} branch in {town}. You have a little money and two contractors, and residents have complaints. You can't fix everything at once.</p>
           <ol className="how">
-            <li><Glyph name="alert" size={15} /> <span>Tap a <b>complaint</b> on the map, then choose how to fix it.</span></li>
+            <li><Glyph name="alert" size={15} /> <span>Tap a <b>complaint</b> on the map. Fix it yourself, or <b>escalate</b> it if it is another authority's job.</span></li>
             <li><Glyph name="report" size={15} /> <span>Every 3 months a <b>report</b> explains why your numbers moved.</span></li>
             <li><Glyph name="check" size={15} /> <span>Finish the <b>goals</b> on the left to become the ADUN.</span></li>
           </ol>

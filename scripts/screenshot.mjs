@@ -25,11 +25,11 @@ const shot = async (page, name, wait = 400) => {
 const dock = (page, label) => page.locator('.dock button', { hasText: label }).click();
 const closeReport = async (page) => { if (await page.locator('.report-card .dr-close').count()) await page.locator('.report-card .dr-close').click(); };
 
-/** Fix every open complaint with the first method that is available. */
+/** Fix or escalate every open complaint with the first method that is available. */
 async function fixAll(page) {
   await dock(page, 'Aduan');
   for (let i = 0; i < 6; i++) {
-    const fix = page.locator('.complaints .btn', { hasText: 'Fix' }).first();
+    const fix = page.locator('.complaints .btn', { hasText: /^(Fix|Escalate)$/ }).first();
     if (!(await fix.count())) break;
     await fix.click();
     const m = page.locator('.choice.method:not([disabled])').first();
@@ -63,9 +63,19 @@ async function fixAll(page) {
   await shot(page, '07-details');
   await dock(page, 'Butiran');
 
-  // Play until the goals are done.
+  // Play until the goals are done. Capture the first complaint that is outside the branch's power.
+  let outsideShot = false;
   for (let q = 0; q < 14 && !(await page.locator('.level-btn').count()); q++) {
     await closeReport(page);
+    if (!outsideShot && await page.locator('.scene .pin.outside').count()) {
+      await dock(page, 'Aduan');
+      await shot(page, '19-aduan-outside');
+      await page.locator('.complaints .btn', { hasText: 'Escalate' }).first().click();
+      await shot(page, '20-outside-complaint');
+      await page.keyboard.press('Escape');
+      await dock(page, 'Aduan');
+      outsideShot = true;
+    }
     await fixAll(page);
     await page.waitForTimeout(2000);
   }
@@ -92,6 +102,7 @@ async function fixAll(page) {
   await shot(page, '12-prototype', 900);
   await page.locator('.crumb button', { hasText: 'Malaysia' }).click();
   await shot(page, '13-country', 800);
+  if (!outsideShot) errors.push('no outside complaint appeared during the Level 1 playthrough');
   await ctx.close();
 }
 
@@ -109,6 +120,11 @@ async function fixAll(page) {
   await dock(page, 'Aduan');
   await page.locator('.report-card').waitFor({ timeout: 10000 });
   await shot(page, '17-phone-report', 300);
+  await closeReport(page);
+  for (let q = 0; q < 30 && !(await page.locator('.scene .pin.outside').count()); q++) { await closeReport(page); await page.waitForTimeout(1000); }
+  await closeReport(page);
+  await page.locator('.scene .pin.outside').first().dispatchEvent('click');
+  await shot(page, '21-phone-outside');
   await ctx.close();
 }
 

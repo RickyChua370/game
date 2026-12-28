@@ -57,6 +57,7 @@ export interface Complaint {
   spot: number;
   /** Quarters it has been open. */
   age: number;
+  /** The problem got worse once from being left too long (see ComplaintDef.worsens). */
   escalated: boolean;
   job: Job | null;
 }
@@ -116,8 +117,10 @@ export interface GameState {
   seed: number;
   complaints: Complaint[];
   nextId: number;
-  usedThisQuarter: { gotong: boolean; fundraiser: boolean };
-  stats: { fixed: number; councilFixed: number; gotongDone: number };
+  usedThisQuarter: { gotong: boolean; fundraiser: boolean; rep: boolean };
+  stats: { fixed: number; councilFixed: number; gotongDone: number; escalatedFixed: number };
+  /** Kinds of the last few new complaints, so the next ones differ. */
+  recentKinds: ComplaintKind[];
   /** Quarters in a row that ended with Happiness at the goal threshold or more. */
   happyStreak: number;
   goalsDone: string[];
