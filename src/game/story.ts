@@ -1,6 +1,8 @@
 // The story layer on top of Level 1: opening scenes, the tutorial, the tape and coach lines. Pure functions only.
+import { COMMUNITIES } from '../data/communities';
 import { isOutside, type ComplaintKind, type FixMethod } from '../data/level1';
 import { PARTIES } from '../data/parties';
+import { HOME_STATES, type HomeStateId } from '../data/states';
 import {
   COACH, fillStory, OPENING, SPEECH, STRUGGLES, TUTORIAL, TUTORIAL_WAIT,
   type CoachId, type Speaker, type Text, type TutorialStep,
@@ -8,26 +10,48 @@ import {
 import { withToast, type Complaint, type GameState, type Story } from './core';
 import { TOWN_NAMES } from './selectors';
 
-/** Happiness below this makes Mak Som tell a story; it has to climb back to `recover` before she does again. */
+/** Happiness below this makes Dad tell a story; it has to climb back to `recover` before he does again. */
 const STRUGGLE = { below: 40, recover: 45, cooldown: 2 };
 
 export const newStory = (phase: Story['phase']): Story => ({
-  phase, page: 0, step: 0, replay: false, seen: [], struggles: 0, lastStruggleQ: -99, low: false,
+  phase, page: 0, step: 0, replay: false, seen: [], struggles: 0, lastStruggleQ: -99, low: false, choices: {},
 });
 
-/** Pages of the tape: an introduction, one per speech paragraph, then the five hopes. */
-export const TAPE_PAGES = SPEECH.length + 2;
-export const isSpeechPage = (page: number) => page >= 1 && page <= SPEECH.length;
+/** Pages of the tape: one per speech paragraph, then the five hopes. */
+export const TAPE_PAGES = SPEECH.length + 1;
+export const isSpeechPage = (page: number) => page < SPEECH.length;
 
-/** Replace {name}, {party}, {town} and {place} for this game. */
+/** The great-grandfather's history: London 1956, or the 1962-63 Malaysia talks. */
+export const history = (s: GameState) => COMMUNITIES[s.community].history;
+
+/** The rival's display name. */
+export const rivalName = (s: GameState) => COMMUNITIES[s.community].rival[s.rivalGender];
+
+/** Display names and roles, by community. */
+export function characters(s: GameState): Record<Speaker | 'gg', { name: string; role: Text }> {
+  const c = COMMUNITIES[s.community];
+  return {
+    gg: { name: c.gg, role: { en: 'Your great-grandfather', ms: 'Moyang kamu' } },
+    dad: { name: c.dad, role: { en: 'Your father', ms: 'Bapa kamu' } },
+    rival: { name: rivalName(s), role: { en: 'Your rival', ms: 'Lawan kamu' } },
+  };
+}
+
+export const homeTownName = (s: GameState) => TOWN_NAMES[HOME_STATES[s.stateId as HomeStateId].homeTown];
+
+/** Replace {name}, {party}, {town}, {place}, {dad}, {gg}, {rival} and {rparty} for this game. */
 export function storyText(s: GameState, t: Text): string {
-  const party = PARTIES[s.partyId];
-  const drain = s.complaints.find((c) => c.kind === 'drain');
+  const c = COMMUNITIES[s.community];
+  const drain = s.complaints.find((x) => x.kind === 'drain');
   return fillStory(t[s.lang], {
     name: s.playerName || (s.lang === 'ms' ? 'Kamu' : 'You'),
-    party: party.name,
-    town: TOWN_NAMES[party.homeTown],
+    party: s.partyName,
+    town: homeTownName(s),
     place: drain?.place ?? 'Taman Bunga Raya',
+    dad: c.dad,
+    gg: c.gg,
+    rival: rivalName(s),
+    rparty: PARTIES[s.rivalPartyId].name,
   });
 }
 
@@ -52,9 +76,9 @@ export function tutorialTarget(s: GameState): { complaint?: number; dock?: 'adua
 export function tutorialBlock(s: GameState, c: Complaint, m?: FixMethod): string | null {
   const step = tutorialStep(s);
   if (!step) return null;
-  if (c.kind !== stepKind(step)) return TUTORIAL_WAIT[s.lang];
+  if (c.kind !== stepKind(step)) return storyText(s, TUTORIAL_WAIT);
   if (m && 'complaint' in step.target && step.target.method && m !== step.target.method) {
-    return s.lang === 'ms' ? 'Mak Som mahu kamu cuba cara ini dulu.' : 'Mak Som wants you to try the other way first.';
+    return storyText(s, { en: '{dad} wants you to try the other way first.', ms: '{dad} mahu kamu cuba cara ini dulu.' });
   }
   return null;
 }
@@ -67,18 +91,31 @@ const coach = (s: GameState, id: CoachId, who: Speaker, lines: Text[], complaint
 
 const say = (s: GameState, id: Exclude<CoachId, 'struggle'>, complaint?: number) => coach(s, id, COACH[id].who, COACH[id].lines, complaint);
 
-/** End the tape and start the clock. Mak Som says what to do next. */
+/** End the tape: a replay returns to the game; the first play leads into the tutorial. */
 function finishTape(s: GameState): GameState {
   if (s.story.replay) return { ...s, story: { ...s.story, replay: false, page: 0 } };
-  const started: GameState = { ...s, story: { ...s.story, phase: 'done', page: 0 }, clock: { ...s.clock, paused: false } };
-  return say(started, 'start');
+  return { ...s, story: { ...s.story, phase: 'tutorial', page: 0, step: 0 } };
+}
+
+/** The current opening scene blocks Next until the player has answered. */
+function needsChoice(s: GameState): boolean {
+  const sc = OPENING[s.story.page];
+  return !!sc?.choices && s.story.choices[sc.id] === undefined;
+}
+
+/** Remember a story choice. */
+export function storyChoose(s: GameState, index: number): GameState {
+  const sc = OPENING[s.story.page];
+  if (!sc?.choices || index < 0 || index >= sc.choices.options.length) return s;
+  return { ...s, story: { ...s.story, choices: { ...s.story.choices, [sc.id]: index } } };
 }
 
 export function storyNext(s: GameState): GameState {
   const { phase, page, replay } = s.story;
   if (phase === 'opening') {
+    if (needsChoice(s)) return s;
     if (page + 1 < OPENING.length) return { ...s, story: { ...s.story, page: page + 1 } };
-    return { ...s, story: { ...s.story, phase: 'tutorial', page: 0, step: 0 } };
+    return { ...s, story: { ...s.story, phase: 'tape', page: 0 } };
   }
   if (phase === 'tape' || replay) {
     if (page + 1 < TAPE_PAGES) return { ...s, story: { ...s.story, page: page + 1 } };
@@ -87,17 +124,24 @@ export function storyNext(s: GameState): GameState {
   return s;
 }
 
-/** Skip the opening (to the tutorial), the tutorial (to the tape) or the tape (to play). */
+/** Skip the opening (to the tape), the tape (to the tutorial) or the tutorial (to play). */
 export function storySkip(s: GameState): GameState {
   const { phase, replay } = s.story;
-  if (replay || phase === 'tape') return finishTape(s);
-  if (phase === 'opening') return { ...s, story: { ...s.story, phase: 'tutorial', page: 0, step: 0 } };
-  if (phase === 'tutorial') return { ...s, panel: null, openComplaint: null, story: { ...s.story, phase: 'tape', page: 0 } };
+  if (replay) return finishTape(s);
+  if (phase === 'opening') return { ...s, story: { ...s.story, phase: 'tape', page: 0 } };
+  if (phase === 'tape') return { ...s, story: { ...s.story, phase: 'tutorial', page: 0, step: 0 } };
+  if (phase === 'tutorial') return finishTutorial({ ...s, panel: null, openComplaint: null });
   return s;
 }
 
-/** Replay the speech from Vision 2050. Starts at the speech itself. */
-export const playTape = (s: GameState): GameState => ({ ...s, panel: null, story: { ...s.story, replay: true, page: 1 } });
+/** Replay the speech from Vision 2050. */
+export const playTape = (s: GameState): GameState => ({ ...s, panel: null, story: { ...s.story, replay: true, page: 0 } });
+
+/** The tutorial is done: the clock starts and Dad says what to do next. */
+function finishTutorial(s: GameState): GameState {
+  const started: GameState = { ...s, story: { ...s.story, phase: 'done', page: 0 }, clock: { ...s.clock, paused: false } };
+  return say(started, 'start');
+}
 
 /** Move the tutorial on when the player does what it asked. */
 function advanceTutorial(s: GameState): GameState {
@@ -106,7 +150,7 @@ function advanceTutorial(s: GameState): GameState {
   const kind = stepKind(step);
   const handled = !s.complaints.some((c) => c.kind === kind && !c.job);
   const opened = 'dock' in step.target && s.panel === step.target.dock;
-  if (handled && kind === 'rubbish') return { ...s, panel: null, story: { ...s.story, phase: 'tape', page: 0 } };
+  if (handled && kind === 'rubbish') return finishTutorial({ ...s, panel: null });
   if (!handled && !opened) return s;
   return { ...s, story: { ...s.story, step: s.story.step + 1 } };
 }
@@ -124,7 +168,7 @@ function checkCoach(prev: GameState, s: GameState): GameState {
   const dropped = h < STRUGGLE.below && !st.story.low;
   if (cooled && (streakLost || dropped)) {
     const lines = STRUGGLES[st.story.struggles % STRUGGLES.length];
-    const told = coach(st, 'struggle', 'maksom', lines);
+    const told = coach(st, 'struggle', 'dad', lines);
     return { ...told, story: { ...told.story, struggles: st.story.struggles + 1, lastStruggleQ: q, low: st.story.low || dropped } };
   }
 

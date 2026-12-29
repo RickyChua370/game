@@ -3,17 +3,19 @@ import { CLOCK, type Speed } from '../data/clock';
 import { EVENTS, type Effects } from '../data/events';
 import { k, L1, type FixMethod } from '../data/level1';
 import type { MetricId } from '../data/metrics';
-import { PARTIES, type PartyId } from '../data/parties';
+import { PARTIES, PARTY_LIST, type PartyId } from '../data/parties';
 import { QUESTS } from '../data/quests';
 import { STATE_MAPS } from '../data/stateMaps';
-import type { StateId } from '../data/states';
+import { HOME_STATE_LIST, type HomeStateId, type StateId } from '../data/states';
 import {
   applyEffects, buildReport, decisionOpen, freeContractors, snapshot, storageCap, withToast,
   type Construction, type GameState, type Overlay, type Panel, type Toast, type Zoom,
 } from './core';
 import { endQuarterL1, fixComplaint, fundraiser, latchGoals, levelReady, progressJobs, startingComplaints } from './level1';
 import type { Lang } from '../data/story';
-import { afterAction, guardOpen, newStory, playTape, storyNext, storySkip } from './story';
+import type { Community, Gender } from '../data/communities';
+import { nextRandom } from './rng';
+import { afterAction, guardOpen, newStory, playTape, storyChoose, storyNext, storySkip } from './story';
 import { updateVision } from './vision';
 
 export * from './core';
@@ -23,16 +25,55 @@ const BASE_METRICS: Record<MetricId, number> = {
   happiness: L1.startHappiness, corruption: 35, unemployment: 3.4, gdpGrowth: 4.5, inflation: 2.0, cohesion: 60, debt: 64, ringgit: 4.4,
 };
 
-function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', lang: Lang = 'en') {
+export interface NewCharacter {
+  name: string;
+  gender: Gender;
+  community: Community;
+  partyId: PartyId;
+  /** Dad's party, possibly renamed. */
+  partyName?: string;
+  stateId: HomeStateId;
+  lang: Lang;
+}
+
+/** Rival's gender, the rival's new party, and which computer party holds which other state. All from the seed. */
+function drawRival(seed: number, partyId: PartyId, stateId: HomeStateId) {
+  const r1 = nextRandom(seed);
+  const r2 = nextRandom(r1.seed);
+  const others = PARTY_LIST.filter((p) => p.id !== partyId).map((p) => p.id);
+  const rivalPartyId = others[Math.floor(r1.value * others.length)];
+  // Shuffle the remaining parties over the remaining home states.
+  const rest = others.filter((id) => id !== rivalPartyId || true);
+  const order = [...rest];
+  let rseed = r2.seed;
+  for (let i = order.length - 1; i > 0; i--) {
+    const r = nextRandom(rseed);
+    rseed = r.seed;
+    const j = Math.floor(r.value * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const stateHolders: Partial<Record<StateId, PartyId>> = {};
+  HOME_STATE_LIST.filter((id) => id !== stateId).forEach((id, i) => { stateHolders[id] = order[i]; });
+  return { rivalGender: (r2.value < 0.5 ? 'm' : 'f') as Gender, rivalPartyId, stateHolders };
+}
+
+function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', lang: Lang = 'en', stateId: HomeStateId = 'selangor') {
   return {
     partyId,
     playerName: cleanName(name),
     lang,
+    gender: 'm' as Gender,
+    community: 'malay' as Community,
+    partyName: PARTIES[partyId].name,
+    stateId,
+    rivalGender: 'm' as Gender,
+    rivalPartyId: PARTY_LIST.find((p) => p.id !== partyId)!.id,
+    stateHolders: {},
     coach: null,
     visionStreak: {},
     visionDone: [],
     capitalCap: 100,
-    selected: PARTIES[partyId].homeState,
+    selected: stateId,
     zoom: 'state' as Zoom,
     overlay: 'normal' as Overlay,
     district: null,
@@ -61,10 +102,15 @@ function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', 
 /** Trim and shorten a typed name. React escapes it when shown. */
 export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 20);
 
-/** A new game: the opening story, then Level 1 as Party Branch leader in the party's home town. */
-export function newCampaign(partyId: PartyId, tickSeconds = CLOCK.tickSeconds, seed = 20260101, name = '', lang: Lang = 'en'): GameState {
+/** A new game: character creation, the opening story, then Level 1 as branch leader in the home town. */
+export function newCampaign(c: NewCharacter, tickSeconds = CLOCK.tickSeconds, seed = 20260101): GameState {
+  const rival = drawRival(seed, c.partyId, c.stateId);
   const s: GameState = {
-    ...common(partyId, tickSeconds, seed, name, lang),
+    ...common(c.partyId, tickSeconds, seed, c.name, c.lang, c.stateId),
+    gender: c.gender,
+    community: c.community,
+    partyName: cleanName(c.partyName ?? '') || PARTIES[c.partyId].name,
+    ...rival,
     story: newStory('opening'),
     mode: 'campaign',
     hqLevel: 1,
@@ -91,11 +137,11 @@ export function newCampaign(partyId: PartyId, tickSeconds = CLOCK.tickSeconds, s
 
 // The old Level 3 screen. Kept playable from the menu until Milestone 3 replaces it.
 const PROTO: Record<PartyId, { treasury: number; rate: number; metrics: Partial<Record<MetricId, number>>; ppk: number }> = {
-  pakat: { treasury: 186, rate: 27, ppk: 24, metrics: { happiness: 62 } },
-  baris: { treasury: 150, rate: 22, ppk: 27, metrics: { happiness: 57 } },
-  perikanan: { treasury: 70, rate: 11, ppk: 31, metrics: { happiness: 66 } },
-  gps: { treasury: 240, rate: 31, ppk: 18, metrics: { happiness: 63 } },
-  grs: { treasury: 95, rate: 18, ppk: 26, metrics: { happiness: 51 } },
+  jambatan: { treasury: 186, rate: 27, ppk: 24, metrics: { happiness: 62 } },
+  tunas: { treasury: 150, rate: 22, ppk: 27, metrics: { happiness: 57 } },
+  akar: { treasury: 70, rate: 11, ppk: 31, metrics: { happiness: 66 } },
+  pelita: { treasury: 240, rate: 31, ppk: 18, metrics: { happiness: 63 } },
+  benteng: { treasury: 95, rate: 18, ppk: 26, metrics: { happiness: 51 } },
 };
 
 export function newPrototype(partyId: PartyId, tickSeconds = CLOCK.tickSeconds): GameState {
@@ -158,7 +204,8 @@ export type Action =
   | { type: 'hideReport' }
   | { type: 'toggleMenu' }
   | { type: 'showPicker' }
-  | { type: 'newGame'; partyId: PartyId; seed: number; name?: string }
+  | { type: 'newGame'; character: NewCharacter; seed: number }
+  | { type: 'storyChoose'; index: number }
   | { type: 'setLang'; lang: Lang }
   | { type: 'storyNext' }
   | { type: 'storySkip' }
@@ -254,7 +301,7 @@ function inner(s: GameState, a: Action): GameState {
     case 'setZoom':
       return {
         ...s, zoom: a.zoom, district: null,
-        selected: a.zoom === 'state' ? PARTIES[s.partyId].homeState : s.selected,
+        selected: a.zoom === 'state' ? s.stateId : s.selected,
         panel: a.zoom === 'country' ? 'details' : s.panel === 'details' ? null : s.panel,
       };
     case 'setOverlay':
@@ -346,7 +393,9 @@ function inner(s: GameState, a: Action): GameState {
     case 'showPicker':
       return { ...s, intro: 'pick', menuOpen: false, panel: null, hqOpen: false };
     case 'newGame':
-      return newCampaign(a.partyId, s.clock.tickSeconds, a.seed, a.name ?? '', s.lang);
+      return newCampaign(a.character, s.clock.tickSeconds, a.seed);
+    case 'storyChoose':
+      return storyChoose(s, a.index);
     case 'startPlaying':
       // Skips the whole story. Used by tests and old saves.
       return { ...s, intro: null, story: { ...s.story, phase: 'done', replay: false }, clock: { ...s.clock, paused: false } };
@@ -382,7 +431,7 @@ export function reducer(s: GameState, a: Action): GameState {
 
 /** First plot for this building type that is not built on or under construction. -1 if none. */
 export function freeSlot(s: GameState, buildingId: string) {
-  const slots = STATE_MAPS[PARTIES[s.partyId].homeState]?.slots[buildingId] ?? [];
+  const slots = STATE_MAPS[s.stateId]?.slots[buildingId] ?? [];
   const used = new Set([...s.built, ...s.constructions].filter((p) => p.buildingId === buildingId).map((p) => p.slot));
   return slots.findIndex((_, i) => !used.has(i));
 }

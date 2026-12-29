@@ -1,80 +1,137 @@
-// The opening story, tutorial and Tok Harun's tape. All characters are fictional.
+// The opening story, tutorial and the tape. All characters are fictional.
 // Every line has English and Bahasa Malaysia. The BM text still needs a check by a fluent speaker.
-// Placeholders: {name} player, {party} party name, {town} home town, {place} street of the flooded drain.
+// Placeholders: {name} player, {party} party name, {town} home town, {place} street of the flooded drain,
+// {dad} the father's family term, {gg} the great-grandfather, {rival} the rival, {rparty} the rival's party.
 
 export type Lang = 'en' | 'ms';
 export type Text = Record<Lang, string>;
-export type Speaker = 'maksom' | 'aina' | 'zul' | 'senang';
+export type Speaker = 'dad' | 'rival';
 
-export const CHARACTERS: Record<Speaker | 'harun', { name: string; role: Text }> = {
-  harun: { name: 'Tok Harun', role: { en: 'Your great-grandfather', ms: 'Moyang kamu' } },
-  maksom: { name: 'Mak Som', role: { en: 'Branch elder', ms: 'Orang lama cawangan' } },
-  aina: { name: 'Aina', role: { en: 'Branch volunteer', ms: 'Sukarelawan cawangan' } },
-  zul: { name: 'Zul', role: { en: 'Branch member', ms: 'Ahli cawangan' } },
-  senang: { name: 'Encik Senang', role: { en: 'Fixer', ms: 'Orang tengah' } },
-};
+export type Art = 'graduation' | 'office' | 'home' | 'tape';
 
-export type Art = 'photo' | 'graduation' | 'office' | 'flood' | 'tape';
+/** A reply the player can give in a scene. The reply is answered by `who`. */
+export interface StoryChoice {
+  text: Text;
+  reply?: Text;
+}
 
 export interface Scene {
+  id: string;
   art: Art;
   kicker: Text;
   text: Text;
-  /** A message on the player's phone. */
-  message?: { from: Speaker; text: Text };
   /** A character speaking in a bubble. */
   say?: { who: Speaker; text: Text };
-  dyk?: Text;
+  /** An extra line that depends on the great-grandfather's history. */
+  historyText?: Record<'london' | 'borneo', Text>;
+  /** The player must pick one before moving on. The choice is remembered. */
+  choices?: { who: Speaker; options: StoryChoice[] };
+  /** A Berita alert shown after the choice. */
+  news?: Text;
+  dyk?: Record<'london' | 'borneo', Text>;
   next?: Text;
 }
 
-/** The opening: under 2 minutes, skippable. */
+/** The opening: three short scenes, skippable. */
 export const OPENING: Scene[] = [
   {
-    art: 'photo',
-    kicker: { en: 'London, February 1956', ms: 'London, Februari 1956' },
-    text: {
-      en: 'A delegation from Malaya went to London to negotiate independence. In the back row stood a young aide named Harun. Your great-grandfather.',
-      ms: 'Satu delegasi dari Tanah Melayu pergi ke London untuk merundingkan kemerdekaan. Di barisan belakang berdiri seorang pembantu muda bernama Harun. Moyang kamu.',
-    },
-    dyk: {
-      en: 'The London Agreement, signed on 8 February 1956, set a date: Malaya would be independent by 31 August 1957 if possible. Merdeka was declared on that day.',
-      ms: 'Perjanjian London yang ditandatangani pada 8 Februari 1956 menetapkan tarikh: Tanah Melayu akan merdeka menjelang 31 Ogos 1957 jika boleh. Kemerdekaan diisytiharkan pada hari itu.',
-    },
-  },
-  {
+    id: 'convo',
     art: 'graduation',
     kicker: { en: 'Convocation day, 2027', ms: 'Hari konvokesyen, 2027' },
     text: {
-      en: '{name}, fresh graduate. The family photo has only just been taken when your phone buzzes.',
-      ms: '{name}, graduan baharu. Gambar keluarga baru sahaja diambil apabila telefon kamu berbunyi.',
+      en: '{name}, fresh graduate. The robe is still warm when {dad} finds you in the crowd.',
+      ms: '{name}, graduan baharu. Jubah masih belum sempat ditanggalkan apabila {dad} mencari kamu dalam kalangan orang ramai.',
     },
-    message: {
-      from: 'maksom',
+    say: {
+      who: 'dad',
       text: {
-        en: 'Pak Hamid passed away this morning. Before he went, he asked that you lead the {party} branch in {town}. Come home.',
-        ms: 'Pak Hamid meninggal dunia pagi tadi. Sebelum pergi, dia minta kamu pimpin cawangan {party} di {town}. Baliklah.',
+        en: 'Degree done. Now the hard exam begins. The {town} branch needs a leader.',
+        ms: 'Ijazah dah dapat. Sekarang ujian susah bermula. Cawangan {town} perlukan ketua.',
       },
     },
+    choices: {
+      who: 'dad',
+      options: [
+        { text: { en: 'I\'m ready.', ms: 'Saya sedia.' }, reply: { en: 'Good.', ms: 'Bagus.' } },
+        {
+          text: { en: 'Why me?', ms: 'Kenapa saya?' },
+          reply: {
+            en: 'Because you stay behind to stack the chairs.',
+            ms: 'Sebab kamu yang tinggal lepas majlis untuk susun kerusi.',
+          },
+        },
+      ],
+    },
   },
   {
+    id: 'office',
     art: 'office',
     kicker: { en: 'The branch office, {town}', ms: 'Pejabat cawangan, {town}' },
-    text: { en: 'Not everyone is pleased to see you.', ms: 'Bukan semua orang gembira melihat kamu.' },
+    text: {
+      en: '{rival} is waiting. You two have history: the student council election, back at university.',
+      ms: '{rival} sedang menunggu. Kamu berdua ada sejarah: pilihan raya majlis pelajar di universiti dulu.',
+    },
     say: {
-      who: 'zul',
-      text: { en: 'You\'re only here because of your great-grandfather.', ms: 'Kamu dapat tempat ini pun sebab moyang kamu.' },
+      who: 'rival',
+      text: {
+        en: 'You beat me once with votes. This one your father just gave you.',
+        ms: 'Dulu kamu kalahkan aku dengan undi. Yang ni ayah kamu bagi saja.',
+      },
+    },
+    choices: {
+      who: 'rival',
+      options: [
+        {
+          text: { en: 'Stay. Help me.', ms: 'Tinggal. Tolong saya.' },
+          reply: { en: 'I\'ll take this seat from you the proper way.', ms: 'Aku akan ambil kerusi ni dengan cara yang betul.' },
+        },
+        {
+          text: { en: 'Then prove me wrong.', ms: 'Kalau begitu, buktikan saya salah.' },
+          reply: { en: 'I\'ll take this seat from you the proper way.', ms: 'Aku akan ambil kerusi ni dengan cara yang betul.' },
+        },
+      ],
+    },
+    news: {
+      en: '{rival} has joined {rparty}, and says they will take {town} from you the proper way.',
+      ms: '{rival} telah menyertai {rparty}, dan berkata mereka akan ambil {town} daripada kamu dengan cara yang betul.',
     },
   },
   {
-    art: 'flood',
-    kicker: { en: 'That evening', ms: 'Petang itu' },
+    id: 'home',
+    art: 'home',
+    kicker: { en: 'Home, that night', ms: 'Di rumah, malam itu' },
     text: {
-      en: 'A flash flood. Water spills over the road at {place}, where the drain is blocked.',
-      ms: 'Banjir kilat. Air melimpah ke jalan di {place}, tempat longkang tersumbat.',
+      en: '{dad} brings out an old tape recorder, and a photograph you have seen all your life.',
+      ms: '{dad} mengeluarkan perakam pita lama, dan satu gambar yang kamu lihat sepanjang hidup kamu.',
     },
-    say: { who: 'maksom', text: { en: 'Talk later. Take this shovel.', ms: 'Cakap kemudian. Ambil penyodok ni.' } },
-    next: { en: 'Take the shovel', ms: 'Ambil penyodok' },
+    historyText: {
+      london: {
+        en: 'Your great-grandfather, {gg}, was a young aide at the London talks in 1956.',
+        ms: 'Moyang kamu, {gg}, ialah pembantu muda dalam rundingan London pada 1956.',
+      },
+      borneo: {
+        en: 'Your great-grandfather, {gg}, sat in the talks that formed Malaysia in 1962 and 1963.',
+        ms: 'Moyang kamu, {gg}, terlibat dalam rundingan pembentukan Malaysia pada 1962 dan 1963.',
+      },
+    },
+    say: {
+      who: 'dad',
+      text: {
+        en: 'My grandfather recorded this the night Malaysia was born.',
+        ms: 'Datuk {dad} rakam ni pada malam Malaysia lahir.',
+      },
+    },
+    dyk: {
+      london: {
+        en: 'The London Agreement, signed on 8 February 1956, set a date: Malaya would be independent by 31 August 1957 if possible. Merdeka was declared on that day.',
+        ms: 'Perjanjian London yang ditandatangani pada 8 Februari 1956 menetapkan tarikh: Tanah Melayu akan merdeka menjelang 31 Ogos 1957 jika boleh. Kemerdekaan diisytiharkan pada hari itu.',
+      },
+      borneo: {
+        en: 'In 1962 the Cobbold Commission asked the people of Sabah and Sarawak about joining Malaysia. An Inter-Governmental Committee then worked out the terms, and Malaysia was formed on 16 September 1963.',
+        ms: 'Pada 1962, Suruhanjaya Cobbold mendapatkan pandangan rakyat Sabah dan Sarawak tentang penyertaan Malaysia. Jawatankuasa Antara Kerajaan kemudian menyelaraskan termanya, dan Malaysia dibentuk pada 16 September 1963.',
+      },
+    },
+    next: { en: 'Play the tape', ms: 'Pasang pita' },
   },
 ];
 
@@ -92,19 +149,19 @@ export interface TutorialStep {
 export const TUTORIAL: TutorialStep[] = [
   {
     n: 1,
-    line: { en: 'Water goes where you let it.', ms: 'Air pergi ke mana kita bagi dia pergi.' },
+    line: { en: 'Water doesn\'t care who your father is.', ms: 'Air tak kisah ayah kamu siapa.' },
     how: { en: 'Tap the blocked drain on the map and choose the gotong-royong.', ms: 'Ketik longkang tersumbat pada peta dan pilih gotong-royong.' },
     target: { complaint: 'drain', method: 'gotong' },
   },
   {
     n: 2,
-    line: { en: 'You can\'t do everything with two hands.', ms: 'Dua tangan tak boleh buat semua.' },
+    line: { en: 'Know what needs more than your own two hands.', ms: 'Kena tahu bila dua tangan tak cukup.' },
     how: { en: 'Now the pothole. Residents can\'t fix that safely, so hire a contractor.', ms: 'Sekarang lubang jalan. Penduduk tak boleh baiki dengan selamat, jadi upah kontraktor.' },
     target: { complaint: 'pothole', method: 'contractor' },
   },
   {
     n: 3,
-    line: { en: 'Now listen. That\'s the harder job.', ms: 'Sekarang dengar. Itu kerja yang lagi susah.' },
+    line: { en: 'Listen before you talk.', ms: 'Dengar dulu sebelum cakap.' },
     how: { en: 'Open Aduan to read what residents have told the branch.', ms: 'Buka Aduan untuk baca apa yang penduduk beritahu cawangan.' },
     target: { dock: 'aduan' },
   },
@@ -117,12 +174,15 @@ export const TUTORIAL: TutorialStep[] = [
 ];
 
 /** "One thing at a time" when the player taps something else during the tutorial. */
-export const TUTORIAL_WAIT: Text = { en: 'One thing at a time. Follow Mak Som for now.', ms: 'Satu-satu. Ikut Mak Som dulu.' };
+export const TUTORIAL_WAIT: Text = { en: 'One thing at a time. Listen to {dad} for now.', ms: 'Satu-satu. Dengar {dad} dulu.' };
 
 export type VisionId = 'family' | 'home' | 'future' | 'trust' | 'union';
 
-/** Tok Harun's speech, recorded on 16 September 1963. Lines tied to a goal light up when it is fulfilled. */
-export const SPEECH: { text: Text; goal?: VisionId }[][] = [
+/**
+ * The speech, recorded on the night of 16 September 1963. Lines tied to a goal light up when
+ * it is fulfilled. The Borneo recordings change the last goal line.
+ */
+export const SPEECH: { text: Text; goal?: VisionId; borneo?: Text }[][] = [
   [{ text: { en: 'Today we became Malaysia. The drums have stopped, and I am thinking about tomorrow.', ms: 'Hari ini kita menjadi Malaysia. Paluan gendang sudah berhenti, dan saya memikirkan hari esok.' } }],
   [{ text: { en: 'A nation is not finished when its flag goes up. It is finished slowly, by people who may never be thanked.', ms: 'Sebuah negara tidak siap apabila benderanya dinaikkan. Ia disiapkan perlahan-lahan, oleh orang yang mungkin tidak pernah menerima ucapan terima kasih.' } }],
   [
@@ -130,36 +190,36 @@ export const SPEECH: { text: Text; goal?: VisionId }[][] = [
     { goal: 'home', text: { en: 'When the rain comes, let our people sleep.', ms: 'Apabila hujan turun, biarlah rakyat kita tidur lena.' } },
     { goal: 'future', text: { en: 'Our children should not have to leave to rise.', ms: 'Anak-anak kita tidak perlu merantau untuk berjaya.' } },
     { goal: 'trust', text: { en: 'No one should have to pay a bribe to be served.', ms: 'Tiada sesiapa patut membayar rasuah untuk mendapat layanan.' } },
-    { goal: 'union', text: { en: 'And remember: Sabah and Sarawak are not the far side of us.', ms: 'Dan ingatlah: Sabah dan Sarawak bukan pelengkap di hujung negara.' } },
+    {
+      goal: 'union',
+      text: { en: 'And remember: Sabah and Sarawak are not the far side of us.', ms: 'Dan ingatlah: Sabah dan Sarawak bukan pelengkap di hujung negara.' },
+      borneo: { en: 'Do not let Sabah and Sarawak become the far side of us.', ms: 'Jangan biarkan Sabah dan Sarawak menjadi pelengkap di hujung negara.' },
+    },
   ],
   [{ text: { en: 'I may not see that morning. You, listening, whoever you are: will you?', ms: 'Saya mungkin tidak sempat melihat pagi itu. Kamu yang sedang mendengar, siapa pun kamu: adakah kamu akan melihatnya?' } }],
 ];
 
-/** Pages around the speech. The speech itself is one page per paragraph. */
+/** Dad coughs once during the tape. No one mentions it. */
+export const COUGH = { page: 1, text: { en: '(A cough.)', ms: '(Batuk sekali.)' } };
+
+/** The page after the speech: the five hopes. */
 export const TAPE = {
-  intro: {
-    kicker: { en: 'That night', ms: 'Malam itu' },
-    text: { en: 'The drain is clear. Mak Som brings out an old tape recorder.', ms: 'Longkang sudah bersih. Mak Som mengeluarkan perakam pita lama.' },
-    say: {
-      who: 'maksom' as Speaker,
-      text: {
-        en: 'I heard him speak when I was a little girl. My father kept this tape for you.',
-        ms: 'Mak Som dengar dia bercakap masa kecil dulu. Ayah Mak Som simpan pita ni untuk kamu.',
-      },
-    },
-    dyk: {
-      en: 'On 16 September 1963, Malaya, Sabah, Sarawak and Singapore joined to form Malaysia. 16 September is Malaysia Day.',
-      ms: 'Pada 16 September 1963, Tanah Melayu, Sabah, Sarawak dan Singapura bergabung membentuk Malaysia. 16 September ialah Hari Malaysia.',
-    },
-  },
-  label: { en: 'Tok Harun · 16 September 1963', ms: 'Tok Harun · 16 September 1963' },
   hopes: {
     kicker: { en: 'Vision 2050', ms: 'Wawasan 2050' },
     text: {
       en: 'He never gave this speech in public. His five hopes are now your goals for 2050. Each line on the tape lights up when you fulfil it.',
       ms: 'Dia tidak pernah menyampaikan ucapan ini di khalayak ramai. Lima harapannya kini menjadi matlamat kamu untuk 2050. Setiap baris pada pita akan menyala apabila kamu mencapainya.',
     },
-    say: { who: 'maksom' as Speaker, text: { en: 'Start with the drains. Then the town. Then the rest.', ms: 'Mulakan dengan longkang. Kemudian bandar. Kemudian yang lain.' } },
+    say: [
+      {
+        who: 'dad' as Speaker,
+        text: { en: 'The seat isn\'t yours. You\'re only looking after it for them.', ms: 'Kerusi tu bukan milik kamu. Kamu cuma jaga untuk mereka.' },
+      },
+      {
+        who: 'dad' as Speaker,
+        text: { en: 'One day I want to see you lead this country. Start with one drain.', ms: 'Satu hari nanti {dad} nak tengok kamu pimpin negara. Mula dengan satu longkang.' },
+      },
+    ],
   },
 };
 
@@ -179,47 +239,47 @@ export const TAPE_FRAGMENTS: { chapter: number; unlockLevel: number; title: Text
 
 export type CoachId = 'start' | 'firstReport' | 'firstOutside' | 'firstWorse' | 'firstVision' | 'struggle' | 'shortcut';
 
-/** Short lines during play: two at most, always skippable. */
+/** Dad's short lines during play: two at most, always skippable. */
 export const COACH: Record<Exclude<CoachId, 'struggle'>, { who: Speaker; lines: Text[] }> = {
   start: {
-    who: 'maksom',
+    who: 'dad',
     lines: [
       { en: 'Finish the goals on the left and the party will make you its candidate.', ms: 'Siapkan matlamat di sebelah kiri dan parti akan jadikan kamu calonnya.' },
       { en: 'The clock is running now. Pause whenever you need to think.', ms: 'Masa sedang berjalan. Berhenti sekejap bila perlu berfikir.' },
     ],
   },
   firstReport: {
-    who: 'aina',
+    who: 'dad',
     lines: [
-      { en: 'Every three months I write this up. Each line is one reason a number moved.', ms: 'Setiap tiga bulan saya sediakan laporan ni. Setiap baris ialah satu sebab nombor itu berubah.' },
+      { en: 'Every three months, read this. Each line is one reason a number moved.', ms: 'Setiap tiga bulan, baca ini. Setiap baris ialah satu sebab nombor itu berubah.' },
     ],
   },
   firstOutside: {
-    who: 'maksom',
+    who: 'dad',
     lines: [{ en: 'That one isn\'t ours to fix. Push the people whose job it is.', ms: 'Yang itu bukan kerja kita. Desak pihak yang bertanggungjawab.' }],
   },
   firstWorse: {
-    who: 'maksom',
+    who: 'dad',
     lines: [{ en: 'Leave a problem long enough and it grows.', ms: 'Biarkan masalah lama-lama, nanti ia membesar.' }],
   },
   firstVision: {
-    who: 'aina',
+    who: 'dad',
     lines: [
       { en: 'Each hope gets a score out of 100. Hold one at 80 for a year and its line lights up.', ms: 'Setiap harapan ada skor daripada 100. Kekalkan pada 80 selama setahun dan barisnya akan menyala.' },
       { en: 'Most of them can\'t be measured from a branch office. They unlock as you rise.', ms: 'Kebanyakannya tak boleh diukur dari pejabat cawangan. Ia dibuka apabila kamu naik.' },
     ],
   },
-  // Used from Level 2, when Encik Senang starts offering shortcuts.
+  // Used from Level 2, when shortcuts are first offered.
   shortcut: {
-    who: 'maksom',
-    lines: [{ en: 'Your great-grandfather was offered that too.', ms: 'Moyang kamu pun pernah ditawarkan benda yang sama.' }],
+    who: 'dad',
+    lines: [{ en: 'Your great-grandfather was offered that too.', ms: '{gg} pun pernah ditawarkan benda yang sama.' }],
   },
 };
 
-/** When things go badly, Mak Som tells a piece of Tok Harun's story in which he struggled too. */
+/** When things go badly, Dad tells a story of a time the great-grandfather failed too. */
 export const STRUGGLES: Text[][] = [
   [
-    { en: 'In 1959 your great-grandfather lost an election by 212 votes.', ms: 'Tahun 1959, moyang kamu kalah pilihan raya dengan 212 undi.' },
+    { en: 'In 1959 your great-grandfather lost an election by 212 votes.', ms: 'Tahun 1959, {gg} kalah pilihan raya dengan 212 undi.' },
     { en: 'The next morning he was back, fixing the village hall roof.', ms: 'Esok paginya dia sudah kembali, membaiki bumbung balai raya.' },
   ],
   [
@@ -232,8 +292,8 @@ export const STRUGGLES: Text[][] = [
   ],
 ];
 
-/** Zul, grudgingly, when the player becomes the ADUN. */
-export const ZUL_LEVEL_UP: Text = { en: 'Fine. Maybe it isn\'t only your great-grandfather.', ms: 'Baiklah. Mungkin bukan sebab moyang kamu saja.' };
+/** The rival, grudgingly, when the player becomes the ADUN. */
+export const RIVAL_LEVEL_UP: Text = { en: 'Fine. Maybe it isn\'t only your father.', ms: 'Baiklah. Mungkin bukan sebab ayah kamu saja.' };
 
 export const UI_TEXT = {
   next: { en: 'Next', ms: 'Seterusnya' },
@@ -243,16 +303,18 @@ export const UI_TEXT = {
   close: { en: 'Close', ms: 'Tutup' },
   step: { en: 'Step {n} of 3', ms: 'Langkah {n} daripada 3' },
   dyk: { en: 'Did you know?', ms: 'Tahukah anda?' },
-  newMessage: { en: 'New message', ms: 'Mesej baharu' },
+  berita: { en: 'Berita', ms: 'Berita' },
 } satisfies Record<string, Text>;
 
 export const CREDITS = [
-  'Tok Harun, Mak Som, Aina, Zul, Encik Senang and Pak Hamid are fictional. Tok Harun did not exist, and his speech and tape were written for this game.',
+  'Tok Harun, Tai Gong Chong Wen, Kollu Thatha Selvam, Renggi and Jaimin are fictional great-grandfathers. Their speeches and tapes were written for this game. The fathers, the rivals and every other character are fictional. Names and family terms are placeholders until checked with each community.',
   'Real leaders and events appear only as historical background. The game gives them no invented words or actions.',
-  'All parties are fictional parodies. PPK is fully fictional.',
+  'All parties are fictional. PPK is fully fictional and tied to no community.',
 ];
 
-/** Fill in the player's name, party and places. */
-export function fillStory(text: string, v: { name: string; party: string; town: string; place: string }) {
-  return text.replaceAll('{name}', v.name).replaceAll('{party}', v.party).replaceAll('{town}', v.town).replaceAll('{place}', v.place);
+/** Fill in names, family terms, parties and places. */
+export function fillStory(text: string, v: { name: string; party: string; town: string; place: string; dad: string; gg: string; rival: string; rparty: string }) {
+  return text
+    .replaceAll('{name}', v.name).replaceAll('{party}', v.party).replaceAll('{town}', v.town).replaceAll('{place}', v.place)
+    .replaceAll('{dad}', v.dad).replaceAll('{gg}', v.gg).replaceAll('{rival}', v.rival).replaceAll('{rparty}', v.rparty);
 }

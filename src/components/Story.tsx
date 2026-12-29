@@ -1,16 +1,16 @@
-// The story on top of Level 1: opening scenes, Tok Harun's tape, coach lines and the Vision 2050 page.
-import type { Dispatch, ReactNode } from 'react';
+// The story on top of Level 1: opening scenes, the tape, coach lines and the Vision 2050 page.
+import type { Dispatch } from 'react';
 import { PARTIES } from '../data/parties';
 import {
-  CHARACTERS, CREDITS, OPENING, SPEECH, TAPE, TAPE_FRAGMENTS, UI_TEXT,
+  COUGH, CREDITS, OPENING, SPEECH, TAPE, TAPE_FRAGMENTS, UI_TEXT,
   type Lang, type Scene, type Speaker, type Text,
 } from '../data/story';
-import { VISION, VISION_GOALS } from '../data/vision';
-import { isSpeechPage, storyText, TAPE_PAGES, tutorialStep } from '../game/story';
+import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
+import { characters, history, isSpeechPage, storyText, TAPE_PAGES, tutorialStep } from '../game/story';
 import { goalStatus } from '../game/vision';
 import type { Action, GameState } from '../game/state';
 import { Glyph } from '../render/Glyph';
-import { Portrait, StoryArt } from '../render/StoryArt';
+import { lookFor, Portrait, StoryArt } from '../render/StoryArt';
 
 type Props = { g: GameState; dispatch: Dispatch<Action> };
 
@@ -21,12 +21,12 @@ export function LangToggle({ g, dispatch }: Props) {
   return <div className="lang" role="group" aria-label="Story language">{opt('en', 'EN')}{opt('ms', 'BM')}</div>;
 }
 
-function Say({ g, who, text, small }: { g: GameState; who: Speaker; text: Text; small?: ReactNode }) {
+function Say({ g, who, text }: { g: GameState; who: Speaker; text: Text }) {
   return (
     <div className="say">
-      <Portrait who={who} size={40} />
+      <Portrait look={lookFor(g, who)} size={40} />
       <div>
-        <small>{CHARACTERS[who].name}{small}</small>
+        <small>{characters(g)[who].name}</small>
         <q>{storyText(g, text)}</q>
       </div>
     </div>
@@ -51,12 +51,15 @@ function Actions({ g, dispatch, page, pages, next }: Props & { page: number; pag
   );
 }
 
-function Frame({ g, dispatch, art, playing, compact, kicker, children }: Props & { art: Scene['art']; playing?: boolean; compact?: boolean; kicker: Text; children: ReactNode }) {
+function Frame({ g, dispatch, art, playing, compact, kicker, children }: Props & { art: Scene['art']; playing?: boolean; compact?: boolean; kicker: Text; children: React.ReactNode }) {
   const party = PARTIES[g.partyId];
   return (
     <div className="backdrop story" role="dialog" aria-modal aria-label={storyText(g, kicker)}>
       <div className={`story-card glass ${compact ? 'compact' : ''}`}>
-        <div className="story-art"><StoryArt art={art} color={party.color} short={party.short} playing={playing} /></div>
+        <div className="story-art">
+          <StoryArt art={art} color={party.color} short={party.short} playing={playing}
+            player={lookFor(g, 'player')} dad={lookFor(g, 'dad')} rival={lookFor(g, 'rival')} gg={lookFor(g, 'gg')} />
+        </div>
         <div className="story-body">
           <div className="story-top">
             <small className="kicker">{storyText(g, kicker)}</small>
@@ -72,53 +75,59 @@ function Frame({ g, dispatch, art, playing, compact, kicker, children }: Props &
 function OpeningScene({ g, dispatch }: Props) {
   const sc = OPENING[g.story.page];
   if (!sc) return null;
+  const hist = history(g);
+  const chosen = g.story.choices[sc.id];
+  const reply = sc.choices && chosen !== undefined ? sc.choices.options[chosen].reply : undefined;
   return (
     <Frame g={g} dispatch={dispatch} art={sc.art} kicker={sc.kicker}>
       <p className="story-text">{storyText(g, sc.text)}</p>
-      {sc.message && (
-        <div className="phone-msg">
-          <Portrait who={sc.message.from} size={36} />
-          <div>
-            <small>{CHARACTERS[sc.message.from].name} · {UI_TEXT.newMessage[g.lang]}</small>
-            <span>{storyText(g, sc.message.text)}</span>
-          </div>
+      {sc.historyText && <p className="story-text">{storyText(g, sc.historyText[hist])}</p>}
+      {sc.say && <Say g={g} who={sc.say.who} text={sc.say.text} />}
+      {sc.choices && chosen === undefined && (
+        <div className="story-choices">
+          {sc.choices.options.map((o, i) => (
+            <button key={i} className="choice" onClick={() => dispatch({ type: 'storyChoose', index: i })}>
+              <span>{storyText(g, o.text)}</span>
+            </button>
+          ))}
         </div>
       )}
-      {sc.say && <Say g={g} who={sc.say.who} text={sc.say.text} />}
-      {sc.dyk && <Dyk g={g} text={sc.dyk} />}
-      <Actions g={g} dispatch={dispatch} page={g.story.page} pages={OPENING.length} next={sc.next} />
+      {reply && <Say g={g} who={sc.choices!.who} text={reply} />}
+      {sc.choices && chosen !== undefined && sc.news && (
+        <div className="news-strip"><b>{UI_TEXT.berita[g.lang]}</b> {storyText(g, sc.news)}</div>
+      )}
+      {sc.dyk && <Dyk g={g} text={sc.dyk[hist]} />}
+      {(!sc.choices || chosen !== undefined) && (
+        <Actions g={g} dispatch={dispatch} page={g.story.page} pages={OPENING.length} next={sc.next} />
+      )}
     </Frame>
   );
+}
+
+/** The goal line on the tape: the Borneo recordings change the last one. */
+export function goalLine(g: GameState, v: VisionGoal): Text {
+  return v.lineBorneo && history(g) === 'borneo' ? v.lineBorneo : v.line;
 }
 
 function TapeScene({ g, dispatch }: Props) {
   const page = g.story.page;
   const replay = g.story.replay;
-  // A replay skips the introduction page.
-  const shown = replay ? page - 1 : page;
-  const pages = replay ? TAPE_PAGES - 1 : TAPE_PAGES;
-  const actions = <Actions g={g} dispatch={dispatch} page={shown} pages={pages} next={page === TAPE_PAGES - 1 ? (replay ? UI_TEXT.close : UI_TEXT.begin) : undefined} />;
+  const ggName = characters(g).gg.name;
+  const label: Text = { en: `${ggName} · 16 September 1963`, ms: `${ggName} · 16 September 1963` };
+  const actions = <Actions g={g} dispatch={dispatch} page={page} pages={TAPE_PAGES} next={page === TAPE_PAGES - 1 ? (replay ? UI_TEXT.close : UI_TEXT.begin) : undefined} />;
 
-  if (page === 0) {
-    return (
-      <Frame g={g} dispatch={dispatch} art="tape" kicker={TAPE.intro.kicker}>
-        <p className="story-text">{storyText(g, TAPE.intro.text)}</p>
-        <Say g={g} who={TAPE.intro.say.who} text={TAPE.intro.say.text} />
-        <Dyk g={g} text={TAPE.intro.dyk} />
-        {actions}
-      </Frame>
-    );
-  }
   if (isSpeechPage(page)) {
+    const borneo = history(g) === 'borneo';
     return (
-      <Frame g={g} dispatch={dispatch} art="tape" playing kicker={TAPE.label}>
+      <Frame g={g} dispatch={dispatch} art="tape" playing kicker={label}>
         <blockquote className="speech">
-          {SPEECH[page - 1].map((line, i) => (
+          {SPEECH[page].map((line, i) => (
             <span key={i} className={line.goal ? (g.visionDone.includes(line.goal) ? 'hope lit' : 'hope') : ''}>
-              {storyText(g, line.text)}{' '}
+              {storyText(g, line.borneo && borneo ? line.borneo : line.text)}{' '}
             </span>
           ))}
         </blockquote>
+        {page === COUGH.page && <small className="cough">{COUGH.text[g.lang]}</small>}
         {actions}
       </Frame>
     );
@@ -129,11 +138,11 @@ function TapeScene({ g, dispatch }: Props) {
       <ol className="hopes">
         {VISION_GOALS.map((v) => (
           <li key={v.id} className={g.visionDone.includes(v.id) ? 'lit' : ''}>
-            <b>{v.n}</b><span><strong>{v.title[g.lang]}</strong><q>{v.line[g.lang]}</q></span>
+            <b>{v.n}</b><span><strong>{v.title[g.lang]}</strong><q>{goalLine(g, v)[g.lang]}</q></span>
           </li>
         ))}
       </ol>
-      {!replay && <Say g={g} who={TAPE.hopes.say.who} text={TAPE.hopes.say.text} />}
+      {!replay && TAPE.hopes.say.map((s, i) => <Say key={i} g={g} who={s.who} text={s.text} />)}
       {actions}
     </Frame>
   );
@@ -147,16 +156,17 @@ export function StoryOverlay({ g, dispatch }: Props) {
   return null;
 }
 
-/** Mak Som during the tutorial, and short coach lines during play. */
+/** Dad during the tutorial, and short coach lines during play. */
 export function CoachBubble({ g, dispatch }: Props) {
   if (g.mode !== 'campaign' || g.intro || g.story.replay) return null;
+  const chars = characters(g);
   const step = tutorialStep(g);
   if (step) {
     return (
       <aside className="coach glass tutorial" aria-live="polite" aria-label="Tutorial">
-        <Portrait who="maksom" size={44} />
+        <Portrait look={lookFor(g, 'dad')} size={44} />
         <div className="coach-text">
-          <small>Mak Som · {UI_TEXT.step[g.lang].replace('{n}', String(step.n))}</small>
+          <small>{chars.dad.name} · {UI_TEXT.step[g.lang].replace('{n}', String(step.n))}</small>
           <p className="line">{storyText(g, step.line)}</p>
           <p className="how">{storyText(g, step.how)}</p>
           <button className="skip" onClick={() => dispatch({ type: 'storySkip' })}>{UI_TEXT.skipTutorial[g.lang]}</button>
@@ -167,10 +177,10 @@ export function CoachBubble({ g, dispatch }: Props) {
   const c = g.coach;
   if (!c) return null;
   return (
-    <aside className="coach glass" aria-live="polite" aria-label={CHARACTERS[c.who].name}>
-      <Portrait who={c.who} size={44} />
+    <aside className="coach glass" aria-live="polite" aria-label={chars[c.who].name}>
+      <Portrait look={lookFor(g, c.who)} size={44} />
       <div className="coach-text">
-        <small>{CHARACTERS[c.who].name} · {CHARACTERS[c.who].role[g.lang]}</small>
+        <small>{chars[c.who].name} · {chars[c.who].role[g.lang]}</small>
         {c.lines.slice(0, 2).map((l, i) => <p key={i} className={i === 0 ? 'line' : 'how'}>{storyText(g, l)}</p>)}
       </div>
       <button className="dr-close" onClick={() => dispatch({ type: 'dismissCoach' })} aria-label="Dismiss"><Glyph name="close" size={13} stroke={2.4} /></button>
@@ -183,9 +193,9 @@ export function VisionPanel({ g, dispatch }: Props) {
   return (
     <>
       <div className="tape-card">
-        <Portrait who="harun" size={40} />
+        <Portrait look={lookFor(g, 'gg')} size={40} />
         <div>
-          <b>Tok Harun's tape</b>
+          <b>{characters(g).gg.name}'s tape</b>
           <small>Recorded 16 September 1963. {g.visionDone.length}/5 lines lit.</small>
         </div>
         <button className="btn blue" onClick={() => dispatch({ type: 'playTape' })}><Glyph name="play" size={12} stroke={2.4} /> Play</button>
@@ -204,7 +214,7 @@ export function VisionPanel({ g, dispatch }: Props) {
                 <b className="v-n">{v.n}</b>
                 <div>
                   <strong>{v.title.en}</strong>
-                  <q>{v.line[g.lang]}</q>
+                  <q>{goalLine(g, v)[g.lang]}</q>
                 </div>
                 <span className="v-score">{done ? <Glyph name="star" size={16} stroke={2.2} /> : st.score === null ? <Glyph name="lock" size={14} stroke={2.2} /> : st.score}</span>
               </div>

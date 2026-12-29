@@ -8,6 +8,7 @@ import type { Quest } from '../data/quests';
 import type { StateId } from '../data/states';
 import type { Speed } from '../data/clock';
 import type { CoachId, Lang, Speaker, Text, VisionId } from '../data/story';
+import type { Community, Gender } from '../data/communities';
 
 export type Zoom = 'country' | 'state';
 export type Overlay = 'normal' | 'support' | 'ppk' | 'flood';
@@ -43,6 +44,8 @@ export interface Story {
   lastStruggleQ: number;
   /** Happiness is below the struggle line; resets once it recovers. */
   low: boolean;
+  /** Story choices the player made, by scene id. */
+  choices: Record<string, number>;
 }
 
 export interface Coach {
@@ -157,9 +160,20 @@ export interface GameState {
   unread: number;
   showReport: boolean;
   openComplaint: number | null;
-  /** The party picker, shown before a new game starts. */
+  /** Character creation, shown before a new game starts. */
   intro: 'pick' | null;
   playerName: string;
+  gender: Gender;
+  community: Community;
+  /** Dad's party, possibly renamed by the player. */
+  partyName: string;
+  /** The state the branch is in. */
+  stateId: StateId;
+  rivalGender: Gender;
+  /** The party the rival joined: one of the other four, and the main opposition in the home state. */
+  rivalPartyId: PartyId;
+  /** The four computer-run parties, one in each of the other playable states. */
+  stateHolders: Partial<Record<StateId, PartyId>>;
   /** Language of the story text. The rest of the interface is in English. */
   lang: Lang;
   story: Story;
