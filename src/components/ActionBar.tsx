@@ -84,7 +84,7 @@ export function OverlayBar({ g, dispatch }: { g: GameState; dispatch: Dispatch<A
 }
 
 export function Breadcrumb({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
-  const home = STATES[PARTIES[g.partyId].homeState].name;
+  const home = STATES[g.stateId].name;
   return (
     <nav className="crumb glass" aria-label="Map zoom level">
       <button className={g.zoom === 'country' ? 'on' : ''} onClick={() => dispatch({ type: 'setZoom', zoom: 'country' })}>Malaysia</button>

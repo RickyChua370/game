@@ -4,15 +4,16 @@ import { METRICS } from '../data/metrics';
 import { quarterName } from '../data/clock';
 import { COMPLAINTS, costOf, METHODS, methodQuarters, methodsFor, methodText } from '../data/level1';
 import { PARTIES, PARTY_LIST, type PartyId } from '../data/parties';
+import { COMMUNITIES, COMMUNITY_GROUPS, type Community, type Gender } from '../data/communities';
 import { HQ_LEVELS } from '../data/progression';
-import { STATES } from '../data/states';
+import { HOME_STATE_LIST, HOME_STATES, STATES, type HomeStateId } from '../data/states';
 import { agencyOf, complaintTitle, fillPlace, homeState, methodBlocked } from '../game/level1';
 import { fill, formatMonths, formatRM, TOWN_NAMES } from '../game/selectors';
 import { ReportView } from './SidePanels';
 import { LangToggle } from './Story';
-import { ZUL_LEVEL_UP } from '../data/story';
-import { storyText, tutorialTarget } from '../game/story';
-import { Portrait } from '../render/StoryArt';
+import { RIVAL_LEVEL_UP } from '../data/story';
+import { characters, homeTownName, storyText, tutorialTarget } from '../game/story';
+import { lookFor, Portrait } from '../render/StoryArt';
 import type { Action, GameState } from '../game/state';
 import { Glyph } from '../render/Glyph';
 import { House } from '../render/iso';
@@ -134,7 +135,7 @@ export function HqModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<Acti
     <div className="backdrop" onClick={() => dispatch({ type: 'toggleHq' })}>
       <div className="dialog glass hq" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal aria-label="Party HQ levels">
         <div className="hq-head">
-          <small>Party HQ · {PARTIES[g.partyId].name}</small>
+          <small>Party HQ · {g.partyName}</small>
           <h2>From branch to Putrajaya</h2>
           <button className="close" onClick={() => dispatch({ type: 'toggleHq' })} aria-label="Close"><Glyph name="close" size={14} stroke={2.4} /></button>
         </div>
@@ -223,7 +224,7 @@ export function ComplaintModal({ g, dispatch }: { g: GameState; dispatch: Dispat
 export function LevelUpModal({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
   if (!g.levelUpOpen) return null;
   const lv = HQ_LEVELS.find((l) => l.level === g.hqLevel)!;
-  const town = TOWN_NAMES[PARTIES[g.partyId].homeTown];
+  const town = homeTownName(g);
   return (
     <div className="backdrop">
       <div className="dialog glass levelup" role="dialog" aria-modal aria-label={`Level ${lv.level}`}>
@@ -238,8 +239,8 @@ export function LevelUpModal({ g, dispatch }: { g: GameState; dispatch: Dispatch
             <li><b>Lesson:</b> {lv.lesson}</li>
           </ul>
           <div className="say lu-zul">
-            <Portrait who="zul" size={40} />
-            <div><small>Zul</small><q>{storyText(g, ZUL_LEVEL_UP)}</q></div>
+            <Portrait look={lookFor(g, 'rival')} size={40} />
+            <div><small>{characters(g).rival.name}</small><q>{storyText(g, RIVAL_LEVEL_UP)}</q></div>
           </div>
           <div className="dyk"><b>Coming next.</b> Level 2 is the next milestone of this prototype. Until then your game is saved here and complaints keep coming in.</div>
           <button className="btn green wide" onClick={() => dispatch({ type: 'closeLevelUp' })}>Continue</button>
@@ -249,54 +250,144 @@ export function LevelUpModal({ g, dispatch }: { g: GameState; dispatch: Dispatch
   );
 }
 
-const STARTS: Record<PartyId, { voters: string; challenge: string }> = {
-  pakat: { voters: 'Cost of living, traffic, water cuts', challenge: 'Rich but hard to please, weak rural base' },
-  baris: { voters: 'Jobs, wages, young voters', challenge: 'Reform without splitting the party' },
-  perikanan: { voters: 'Floods, clean water, income', challenge: 'Low revenue' },
-  gps: { voters: 'Rural roads, utilities, autonomy', challenge: 'Cannot reach Putrajaya alone' },
-  grs: { voters: 'Poverty, jobs, basic services', challenge: 'Fragile partners' },
-};
-
-/** First launch: pick a party, then a short welcome. */
-/** New game: type your name and choose a party. The story starts after this. */
+/** New game: character creation in three steps — who you are, Dad's party, and the home state. */
 export function Intro({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
+  const [step, setStep] = useState(0);
   const [name, setName] = useState(g.playerName);
+  const [gender, setGender] = useState<Gender | null>(null);
+  const [community, setCommunity] = useState<Community | null>(null);
+  const [partyId, setPartyId] = useState<PartyId | null>(null);
+  const [partyName, setPartyName] = useState('');
+  const [stateId, setStateId] = useState<HomeStateId | null>(null);
   const [missing, setMissing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   if (g.intro !== 'pick') return null;
-  const pick = (partyId: PartyId) => {
-    if (!name.trim()) { setMissing(true); input.current?.focus(); return; }
-    dispatch({ type: 'newGame', partyId, name, seed: Math.floor(Math.random() * 2 ** 31) });
+
+  const needName = () => {
+    if (name.trim()) return false;
+    setMissing(true);
+    input.current?.focus();
+    return true;
   };
+  const next = () => {
+    if (step === 0) {
+      if (needName() || !gender || !community) { if (!needName()) setMissing(false); return; }
+    }
+    if (step === 1 && !partyId) return;
+    setStep(step + 1);
+  };
+  const start = () => {
+    if (!name.trim() || !gender || !community || !partyId || !stateId) return;
+    dispatch({
+      type: 'newGame',
+      character: { name, gender, community, partyId, partyName: partyName || PARTIES[partyId].name, stateId, lang: g.lang },
+      seed: Math.floor(Math.random() * 2 ** 31),
+    });
+  };
+  const preview = community && gender
+    ? { skin: COMMUNITIES[community].skin, hair: COMMUNITIES[community].hair, head: gender === 'f' ? 'long' as const : 'short' as const, gender }
+    : null;
+
   return (
     <div className="backdrop intro">
       <div className="dialog glass picker" role="dialog" aria-modal aria-label="New game">
         <div className="ev-body">
           <div className="story-top">
-            <small className="kicker">Malaysia 2050</small>
+            <small className="kicker">Malaysia 2050 · {['Who you are', "Dad's party", 'Your state'][step]}</small>
             <LangToggle g={g} dispatch={dispatch} />
           </div>
-          <h2>Who are you?</h2>
-          <p>You start as a local branch leader and work your way up to Putrajaya. All parties are fictional parodies.</p>
-          <label className={`name-field ${missing ? 'missing' : ''}`}>
-            <span>Your name</span>
-            <input ref={input} value={name} maxLength={20} placeholder="Type your name" autoComplete="off"
-              onChange={(e) => { setName(e.target.value); setMissing(false); }} />
-            {missing && <small role="alert">Type your name first, then choose a party.</small>}
-          </label>
-          <small className="pick-label">Choose your party</small>
-          <div className="party-grid">
-            {PARTY_LIST.map((p) => (
-              <button key={p.id} className="party-card" onClick={() => pick(p.id)}>
-                <span className="party-logo" style={{ background: p.color }}>{p.short}</span>
-                <span className="pc-text">
-                  <b>{p.name}</b>
-                  <small>{TOWN_NAMES[p.homeTown]}, {STATES[p.homeState].name}</small>
-                  <span className="pc-tag">{p.tagline}</span>
-                  <span className="pc-later">From Level 3: voters care about {STARTS[p.id].voters.toLowerCase()}. Challenge: {STARTS[p.id].challenge.toLowerCase()}.</span>
-                </span>
-              </button>
-            ))}
+
+          {step === 0 && (
+            <>
+              <h2>Who are you?</h2>
+              <p>You start as a local branch leader and work your way up to Putrajaya. All parties and characters are fictional.</p>
+              <div className="wiz-id">
+                <div className="wiz-fields">
+                  <label className={`name-field ${missing ? 'missing' : ''}`}>
+                    <span>Your name</span>
+                    <input ref={input} value={name} maxLength={20} placeholder="Type your name" autoComplete="off"
+                      onChange={(e) => { setName(e.target.value); setMissing(false); }} />
+                    {missing && <small role="alert">Type your name first.</small>}
+                  </label>
+                  <small className="pick-label">You are</small>
+                  <div className="chips-row">
+                    {(['m', 'f'] as Gender[]).map((x) => (
+                      <button key={x} className={`chip ${gender === x ? 'on' : ''}`} onClick={() => setGender(x)}>{x === 'm' ? 'Male' : 'Female'}</button>
+                    ))}
+                  </div>
+                  <small className="pick-label">Your community</small>
+                  <div className="chips-row">
+                    {COMMUNITY_GROUPS.map((gr) => {
+                      const on = community !== null && COMMUNITIES[community].group === gr.id;
+                      return <button key={gr.id} className={`chip ${on ? 'on' : ''}`} onClick={() => setCommunity(gr.options[0])}>{gr.label}</button>;
+                    })}
+                  </div>
+                  {community && COMMUNITIES[community].group === 'bumiputera' && (
+                    <div className="chips-row sub">
+                      {COMMUNITY_GROUPS.find((x) => x.id === 'bumiputera')!.options.map((id) => (
+                        <button key={id} className={`chip ${community === id ? 'on' : ''}`} onClick={() => setCommunity(id)}>{COMMUNITIES[id].label}</button>
+                      ))}
+                    </div>
+                  )}
+                  <small className="hint">Community changes names, looks and family history. It never changes difficulty.</small>
+                </div>
+                <div className="wiz-preview" aria-hidden>
+                  {preview ? <Portrait look={preview} size={72} /> : <span className="wiz-empty" />}
+                  <small>{name.trim() || 'You'}{community ? ` · ${COMMUNITIES[community].label}` : ''}</small>
+                </div>
+              </div>
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <h2>Dad's party</h2>
+              <p>Your father founded a party. Pick it, and rename it if you like. The other four are run by the computer.</p>
+              <div className="party-grid">
+                {PARTY_LIST.map((p) => (
+                  <button key={p.id} className={`party-card ${partyId === p.id ? 'on' : ''}`}
+                    onClick={() => { setPartyId(p.id); setPartyName(p.name); }}>
+                    <span className="party-logo" style={{ background: p.color }}>{p.short}</span>
+                    <span className="pc-text">
+                      <b>{p.name}</b>
+                      <span className="pc-tag">{p.standsFor}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {partyId && (
+                <label className="name-field">
+                  <span>Party name (you can rename it)</span>
+                  <input value={partyName} maxLength={30} onChange={(e) => setPartyName(e.target.value)} />
+                </label>
+              )}
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <h2>Your state</h2>
+              <p>The state gives you its problems. One of the other four parties holds each of the other states.</p>
+              <div className="party-grid">
+                {HOME_STATE_LIST.map((id) => (
+                  <button key={id} className={`party-card ${stateId === id ? 'on' : ''}`} onClick={() => setStateId(id)}>
+                    <span className="pc-text">
+                      <b>{STATES[id].name}</b>
+                      <span className="pc-tag">Branch in {TOWN_NAMES[HOME_STATES[id].homeTown]}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="story-actions wiz-actions">
+            {step > 0
+              ? <button className="btn ghost" onClick={() => setStep(step - 1)}>Back</button>
+              : <span className="dots" aria-label={`Step ${step + 1} of 3`}>{[0, 1, 2].map((i) => <i key={i} className={i === step ? 'on' : ''} />)}</span>}
+            {step < 2
+              ? <button className="btn green" onClick={next} disabled={(step === 0 && (!name.trim() || !gender || !community)) || (step === 1 && !partyId)}>Next</button>
+              : <button className="btn green" onClick={start} disabled={!stateId}>Start</button>}
           </div>
           <small className="hint">EN/BM switches the story text. Your game saves in this browser.</small>
         </div>

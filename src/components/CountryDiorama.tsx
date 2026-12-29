@@ -4,7 +4,6 @@ import { PARTIES, type PartyId } from '../data/parties';
 import { STATE_LIST, type StateId } from '../data/states';
 import { stateStatus } from '../game/selectors';
 import type { Action, GameState } from '../game/state';
-import { GlyphG } from '../render/Glyph';
 import { settlement, type Drawable } from '../render/iso';
 import { PanZoom } from './PanZoom';
 import { palette, SY } from './StateDiorama';
@@ -43,7 +42,6 @@ export function CountryDiorama({ g, dispatch }: { g: GameState; dispatch: Dispat
   const top = (id: StateId) => {
     const st = statuses[id];
     if (st.kind === 'governing') return party.color;
-    if (st.kind === 'linked') return `url(#c-hatch-${party.id})`;
     if (st.kind === 'rival') return `url(#c-rival-${st.holder})`;
     return '#e6dcc3';
   };
@@ -68,10 +66,6 @@ export function CountryDiorama({ g, dispatch }: { g: GameState; dispatch: Dispat
         <defs>
           {(Object.keys(PARTIES) as PartyId[]).map((id) => (
             <g key={id}>
-              <pattern id={`c-hatch-${id}`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <rect width="7" height="7" fill={PARTIES[id].color} opacity="0.45" />
-                <rect width="3" height="7" fill={PARTIES[id].color} opacity="0.85" />
-              </pattern>
               <pattern id={`c-rival-${id}`} width="7" height="7" patternUnits="userSpaceOnUse">
                 <rect width="7" height="7" fill="#bcd58e" />
                 <rect width="7" height="7" fill={PARTIES[id].color} opacity="0.28" />
@@ -106,13 +100,7 @@ export function CountryDiorama({ g, dispatch }: { g: GameState; dispatch: Dispat
           return (
             <g key={s.id} transform={`translate(${sx} ${sy})`} pointerEvents="none">
               <text className={`c-label ${st.kind}`} textAnchor="middle" y={-14}>{s.name}</text>
-              {st.kind === 'linked' && (
-                <g transform="translate(0 -2)" className="c-lock">
-                  <rect x="-25" y="-1" width="50" height="21" rx="10.5" />
-                  <g transform="translate(-10 9.5)"><GlyphG name="lock" size={12} stroke={2.4} /></g>
-                  <text x="7" y="14" textAnchor="middle">Lv {st.unlockLevel}</text>
-                </g>
-              )}
+
             </g>
           );
         })}

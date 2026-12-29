@@ -1,6 +1,7 @@
 import { memo, useMemo, type Dispatch, type ReactNode } from 'react';
 import { BUILDINGS } from '../data/buildings';
 import { PARTIES } from '../data/parties';
+import { homeTown, secondTown } from '../game/selectors';
 import { BUILDING_KIND, districtStats, townAt, type StateMap } from '../data/stateMaps';
 import { tutorialTarget } from '../game/story';
 import { COMPLAINTS, SPOT_COUNT, type ComplaintKind, type FixMethod } from '../data/level1';
@@ -288,12 +289,12 @@ export function StateDiorama({ g, m, dispatch }: { g: GameState; m: StateMap; di
   const scene = useMemo(() => <StaticScene m={m} color={party.color} />, [m, party.color]);
   const campaign = g.mode === 'campaign';
   const lay = LAYOUT[m.id] ?? {};
-  const spots = useMemo(() => complaintSpots(m, party.homeTown), [m, party.homeTown]);
+  const spots = useMemo(() => complaintSpots(m, homeTown(g)), [m, g.stateId]);
   // Level 1 opens close in on your home town; the state view opens on the whole state.
   const centre = useMemo((): Pt2 => {
-    const pts = [townAt(m, party.homeTown), ...spots];
+    const pts = [townAt(m, homeTown(g)), ...spots];
     return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
-  }, [m, party.homeTown, spots]);
+  }, [m, g.stateId, spots]);
   const focus: Focus | undefined = campaign
     ? { at: S(centre[0], centre[1] - 20), k: 2.4, z: L1_ZOOM }
     : lay.camera && { at: S(...lay.camera.at), k: lay.camera.k };
@@ -309,7 +310,7 @@ export function StateDiorama({ g, m, dispatch }: { g: GameState; m: StateMap; di
         <Districts g={g} m={m} dispatch={dispatch} />
         {campaign
           ? <>
-              <TownLabels m={m} focusTown={party.homeTown} />
+              <TownLabels m={m} focusTown={homeTown(g)} />
               <ComplaintMarkers g={g} spots={spots} dispatch={dispatch} />
             </>
           : <PrototypeLayer g={g} m={m} dispatch={dispatch} />}
@@ -323,8 +324,8 @@ function PrototypeLayer({ g, m, dispatch }: { g: GameState; m: StateMap; dispatc
   const ms = useMarkerScale();
   const party = PARTIES[g.partyId];
   const pal = useMemo(() => palette(party.color), [party.color]);
-  const home = S(...townAt(m, party.homeTown));
-  const second = S(...townAt(m, party.secondTown));
+  const home = S(...townAt(m, homeTown(g)));
+  const second = S(...townAt(m, secondTown(g)));
   const labelPts = useMemo(() => m.towns.filter((t) => t.tier <= 2).map((t): Pt2 => { const [x, y] = S(t.x, t.y); return [x, y + 12]; }), [m]);
   const lay = LAYOUT[m.id] ?? {};
   const off = (p: Pt2, d: Pt2): Pt2 => [p[0] + d[0], p[1] + d[1]];
@@ -433,7 +434,7 @@ function PrototypeLayer({ g, m, dispatch }: { g: GameState; m: StateMap; dispatc
         </g>
       )}
       {g.inbox.includes('flash-flood') && (
-        <Pin at={home} ms={ms} glyph="flood" tone="flood" label={`Flash flood in ${TOWN_NAMES[party.homeTown]}`} onClick={() => dispatch({ type: 'openEvent', id: 'flash-flood' })} />
+        <Pin at={home} ms={ms} glyph="flood" tone="flood" label={`Flash flood in ${TOWN_NAMES[homeTown(g)]}`} onClick={() => dispatch({ type: 'openEvent', id: 'flash-flood' })} />
       )}
       {g.inbox.includes('developer-gift') && (
         <Pin at={giftAt} ms={ms} glyph="coin" tone="temptation" label="A generous developer" onClick={() => dispatch({ type: 'openEvent', id: 'developer-gift' })} />

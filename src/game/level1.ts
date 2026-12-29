@@ -3,12 +3,11 @@ import {
   agencyFor, COMPLAINTS, isOutside, k, KINDS, L1, LEVEL1_GOALS, METHODS, methodQuarters, methodsFor, PLACES, SPOT_COUNT,
   type ComplaintKind, type FixMethod, type GoalDef, type Stat,
 } from '../data/level1';
-import { PARTIES } from '../data/parties';
 import { applyEffects, clamp, freeContractors, withToast, type Complaint, type GameState } from './core';
 import { nextRandom } from './rng';
 import { tutorialBlock } from './story';
 
-export const homeState = (s: Pick<GameState, 'partyId'>) => PARTIES[s.partyId].homeState;
+export const homeState = (s: Pick<GameState, 'stateId'>) => s.stateId;
 export const agencyOf = (s: GameState, kind: ComplaintKind) => agencyFor(kind, homeState(s));
 const repOf = (kind: ComplaintKind) => { const d = COMPLAINTS[kind]; return d.scope === 'outside' ? d.rep : 'ADUN'; };
 

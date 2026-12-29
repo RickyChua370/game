@@ -8,7 +8,6 @@ import { Drawer, GoalsCard } from './components/SidePanels';
 import { CoachBubble, StoryOverlay } from './components/Story';
 import { TopBar } from './components/TopBar';
 import { CLOCK } from './data/clock';
-import { PARTIES } from './data/parties';
 import { STATE_MAPS } from './data/stateMaps';
 import { loadGame, saveGame } from './game/save';
 import { newCampaign, reducer, withToast, type GameState } from './game/state';
@@ -23,13 +22,16 @@ function boot(): GameState {
   const tick = tickFromUrl();
   const r = loadGame(tick);
   if (r.status === 'ok') return r.state.story.phase === 'done' ? withToast(r.state, 'Welcome back. Press play to carry on.') : r.state;
-  const fresh: GameState = { ...newCampaign('pakat', tick), intro: 'pick' };
+  const fresh: GameState = {
+    ...newCampaign({ name: '', gender: 'm', community: 'malay', partyId: 'jambatan', stateId: 'selangor', lang: 'en' }, tick),
+    intro: 'pick',
+  };
   return r.status === 'outdated' ? withToast(fresh, 'Your saved game was from an older version, so a new game starts.', 'bad') : fresh;
 }
 
 export default function App() {
   const [g, dispatch] = useReducer(reducer, undefined, boot);
-  const homeMap = STATE_MAPS[PARTIES[g.partyId].homeState];
+  const homeMap = STATE_MAPS[g.stateId];
   const latest = useRef(g);
   latest.current = g;
 

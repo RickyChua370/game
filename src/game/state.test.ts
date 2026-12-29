@@ -1,23 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { agencyFor, COMPLAINTS, costOf, isOutside, k, KINDS, L1, METHODS, type ComplaintKind, type FixMethod } from '../data/level1';
-import { PARTY_LIST } from '../data/parties';
+import { HOME_STATE_LIST } from '../data/states';
+import type { NewCharacter } from './state';
 import { freeContractors, type Complaint, type GameState } from './core';
 import { levelReady, methodBlocked } from './level1';
 import { parseSave, serialize, SAVE_VERSION } from './save';
 import { OPENING, SPEECH, TUTORIAL } from '../data/story';
 import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
-import { TAPE_PAGES } from './story';
+import { storyText, TAPE_PAGES } from './story';
 import { goalStatus, regionsFair, updateVision } from './vision';
 import { advanceTime, newCampaign, newPrototype, reducer, type Action } from './state';
 
 const T = 45;
-const start = () => reducer(newCampaign('pakat', T), { type: 'startPlaying' });
+const CHAR: NewCharacter = { name: '', gender: 'm', community: 'malay', partyId: 'jambatan', stateId: 'selangor', lang: 'en' };
+const start = () => reducer(newCampaign(CHAR, T), { type: 'startPlaying' });
 const run = (s: GameState, ...actions: Action[]) => actions.reduce(reducer, s);
 const quarters = (s: GameState, n: number) => advanceTime(s, n * T);
 
 describe('clock', () => {
   it('starts paused on the welcome card, then runs', () => {
-    const s = newCampaign('pakat', T);
+    const s = newCampaign(CHAR, T);
     expect(s.clock.paused).toBe(true);
     expect(advanceTime(s, 10)).toBe(s);
     expect(start().clock.paused).toBe(false);
@@ -46,7 +48,7 @@ describe('clock', () => {
   });
 
   it('is deterministic for the same seed', () => {
-    const a = quarters(newCampaign('gps', T, 99), 0);
+    const a = quarters(newCampaign({ ...CHAR, stateId: 'sarawak', partyId: 'pelita' }, T, 99), 0);
     const b = quarters(start(), 6);
     const c = quarters(start(), 6);
     expect(b.complaints).toEqual(c.complaints);
@@ -159,14 +161,14 @@ describe('outside complaints', () => {
   });
 
   it('every home state has a named authority for every outside complaint', () => {
-    for (const p of PARTY_LIST) for (const kind of KINDS.filter(isOutside)) expect(agencyFor(kind, p.homeState)).not.toBe('');
+    for (const id of HOME_STATE_LIST) for (const kind of KINDS.filter(isOutside)) expect(agencyFor(kind, id)).not.toBe('');
   });
 });
 
 describe('complaint variety', () => {
   it('new complaints differ, outside ones wait a quarter and stay few', () => {
     for (const seed of [1, 7, 42]) {
-      let s = reducer(newCampaign('pakat', T, seed), { type: 'startPlaying' });
+      let s = reducer(newCampaign(CHAR, T, seed), { type: 'startPlaying' });
       const kinds = new Set<ComplaintKind>();
       for (let i = 0; i < 10 * 8; i++) {
         for (const c of s.complaints) kinds.add(c.kind);
@@ -202,7 +204,7 @@ function play(s0: GameState, maxQuarters: number) {
 describe('Level 1 balance', () => {
   it('an active player reaches Level 2 within 7 quarters (about 5 minutes)', () => {
     for (const seed of [1, 2, 3, 42, 2026]) {
-      const s = play(reducer(newCampaign('pakat', T, seed), { type: 'startPlaying' }), 12);
+      const s = play(reducer(newCampaign(CHAR, T, seed), { type: 'startPlaying' }), 12);
       expect(levelReady(s), `seed ${seed}`).toBe(true);
       expect(s.clock.quarter, `seed ${seed}`).toBeLessThanOrEqual(7);
     }
@@ -248,10 +250,17 @@ describe('save', () => {
     delete old.state.recentKinds;
     delete old.state.stats.escalatedFixed;
     delete old.state.usedThisQuarter.rep;
-    delete old.state.story;
     delete old.state.lang;
     delete old.state.playerName;
     delete old.state.visionDone;
+    delete old.state.gender;
+    delete old.state.community;
+    delete old.state.partyName;
+    delete old.state.stateId;
+    delete old.state.rivalGender;
+    delete old.state.rivalPartyId;
+    delete old.state.stateHolders;
+    delete old.state.story;
     old.state.intro = 'welcome';
     const r = parseSave(JSON.stringify(old), T);
     expect(r.status).toBe('ok');
@@ -263,6 +272,9 @@ describe('save', () => {
     expect(r.state.intro).toBeNull();
     expect(r.state.lang).toBe('en');
     expect(r.state.visionDone).toEqual([]);
+    expect(r.state.community).toBe('malay');
+    expect(r.state.partyName).toBe('Parti Jambatan');
+    expect(r.state.stateId).toBe('selangor');
     const later = quarters(reducer(r.state, { type: 'togglePause' }), 3);
     expect(later.clock.quarter).toBe(4);
     expect(Number.isFinite(later.metrics.happiness)).toBe(true);
@@ -276,8 +288,19 @@ describe('save', () => {
 });
 
 describe('story', () => {
-  const fresh = () => newCampaign('pakat', T, 1, '  Siti   Aminah  ');
-  const through = (s: GameState, n: number) => Array.from({ length: n }).reduce<GameState>((x) => reducer(x, { type: 'storyNext' }), s);
+  const fresh = (c: Partial<NewCharacter> = {}) => newCampaign({ ...CHAR, name: '  Siti   Aminah  ', gender: 'f', ...c }, T, 1);
+  const next = (s: GameState) => reducer(s, { type: 'storyNext' });
+  /** Click through the opening, always picking the second choice where there is one. */
+  const playOpening = (s0: GameState) => {
+    let s = s0;
+    for (let i = 0; i < 12 && s.story.phase === 'opening'; i++) {
+      const sc = OPENING[s.story.page];
+      s = sc?.choices && s.story.choices[sc.id] === undefined
+        ? reducer(s, { type: 'storyChoose', index: sc.choices.options.length - 1 })
+        : next(s);
+    }
+    return s;
+  };
   const byKind = (s: GameState, kind: string) => s.complaints.find((c) => c.kind === kind)!.id;
 
   it('a new game opens on the story with the clock held', () => {
@@ -288,15 +311,40 @@ describe('story', () => {
     expect(run(s, { type: 'togglePause' }).clock.paused).toBe(true);
   });
 
-  it('the opening leads to the tutorial; skipping goes straight there', () => {
-    expect(through(fresh(), OPENING.length).story.phase).toBe('tutorial');
-    expect(run(fresh(), { type: 'storySkip' }).story.phase).toBe('tutorial');
+  it('the opening asks two questions, remembers the answers, then leads to the tutorial', () => {
+    let s = fresh();
+    expect(next(s)).toBe(s); // blocked until the player answers
+    s = reducer(s, { type: 'storyChoose', index: 1 });
+    expect(s.story.choices.convo).toBe(1);
+    s = next(s);
+    expect(next(s)).toBe(s);
+    s = reducer(s, { type: 'storyChoose', index: 0 });
+    expect(s.story.choices.office).toBe(0);
+    s = next(s);
+    expect(s.story.page).toBe(2);
+    expect(next(s).story.phase).toBe('tape');
+    expect(run(fresh(), { type: 'storySkip' }).story.phase).toBe('tape');
+    expect(run(fresh(), { type: 'storySkip' }, { type: 'storySkip' }).story.phase).toBe('tutorial');
+  });
+
+  it('the rival gets a gender and a party that is never the player\'s', () => {
+    for (const seed of [1, 2, 3, 42]) {
+      const s = newCampaign(CHAR, T, seed);
+      expect(s.rivalPartyId).not.toBe(s.partyId);
+      expect(Object.keys(s.stateHolders).sort()).toEqual(HOME_STATE_LIST.filter((x) => x !== s.stateId).sort());
+      expect(Object.values(s.stateHolders)).not.toContain(s.partyId);
+    }
+  });
+
+  it('a renamed party keeps its new name', () => {
+    expect(fresh({ partyName: 'Parti Kita' }).partyName).toBe('Parti Kita');
+    expect(fresh().partyName).toBe('Parti Jambatan');
   });
 
   it('the tutorial asks for gotong-royong, then a contractor, then listening', () => {
-    let s = run(fresh(), { type: 'storySkip' });
+    let s = run(fresh(), { type: 'storySkip' }, { type: 'storySkip' });
     const drain = s.complaints.find((c) => c.kind === 'drain')!;
-    expect(methodBlocked(s, drain, 'contractor')).toMatch(/Mak Som/);
+    expect(methodBlocked(s, drain, 'contractor')).toMatch(/Ayah/);
     expect(run(s, { type: 'openComplaint', id: byKind(s, 'pothole') }).openComplaint).toBeNull();
     s = run(s, { type: 'openComplaint', id: drain.id }, { type: 'fix', id: drain.id, method: 'gotong' });
     expect(s.story.step).toBe(1);
@@ -305,19 +353,21 @@ describe('story', () => {
     s = run(s, { type: 'togglePanel', panel: 'aduan' });
     expect(s.story.step).toBe(3);
     s = run(s, { type: 'fix', id: byKind(s, 'rubbish'), method: 'council' });
-    expect(s.story.phase).toBe('tape');
-    expect(s.clock.paused).toBe(true);
-    expect(TUTORIAL.map((t) => t.n)).toEqual([1, 2, 3, 3]);
-  });
-
-  it('the tape ends with the clock running and Mak Som pointing at the goals', () => {
-    let s = run(fresh(), { type: 'storySkip' }, { type: 'storySkip' });
-    expect(s.story.phase).toBe('tape');
-    s = through(s, TAPE_PAGES);
     expect(s.story.phase).toBe('done');
     expect(s.clock.paused).toBe(false);
     expect(s.coach?.id).toBe('start');
-    expect(TAPE_PAGES).toBe(SPEECH.length + 2);
+    expect(s.coach?.who).toBe('dad');
+    expect(TUTORIAL.map((t) => t.n)).toEqual([1, 2, 3, 3]);
+  });
+
+  it('the tape plays after the opening and leads into the tutorial', () => {
+    let s = run(fresh(), { type: 'storySkip' });
+    expect(s.story.phase).toBe('tape');
+    expect(TAPE_PAGES).toBe(SPEECH.length + 1);
+    expect(advanceTime(s, T * 3).clock.quarter).toBe(0);
+    s = Array.from({ length: TAPE_PAGES }).reduce<GameState>((x) => next(x), s);
+    expect(s.story.phase).toBe('tutorial');
+    expect(s.clock.paused).toBe(true);
   });
 
   it('replaying the tape pauses the game and returns to it', () => {
@@ -329,7 +379,7 @@ describe('story', () => {
     expect(s.story.phase).toBe('done');
   });
 
-  it('coach lines come once each, and struggles bring a Tok Harun story', () => {
+  it('coach lines come once each, and struggles bring a story about the great-grandfather', () => {
     let s = run(start(), { type: 'togglePanel', panel: 'vision' });
     expect(s.coach?.id).toBe('firstVision');
     s = run(s, { type: 'dismissCoach' }, { type: 'togglePanel', panel: 'vision' }, { type: 'togglePanel', panel: 'vision' });
@@ -341,9 +391,20 @@ describe('story', () => {
     expect(again.coach).toBeNull();
   });
 
-  it('BM text exists for every opening scene', () => {
-    for (const sc of OPENING) expect(sc.text.ms.length).toBeGreaterThan(10);
+  it('Borneo great-grandfathers change the last line of the speech', () => {
+    const union = SPEECH[2].find((l) => l.goal === 'union')!;
+    expect(union.borneo).toBeDefined();
+    expect(storyText(fresh({ community: 'iban' }), union.borneo!)).toMatch(/Do not let Sabah and Sarawak/);
+    expect(storyText(fresh(), union.text)).toMatch(/not the far side of us/);
+  });
+
+  it('BM text exists for every opening scene and choice', () => {
+    for (const sc of OPENING) {
+      expect(sc.text.ms.length).toBeGreaterThan(10);
+      for (const o of sc.choices?.options ?? []) expect(o.text.ms.length).toBeGreaterThan(1);
+    }
     expect(run(fresh(), { type: 'setLang', lang: 'ms' }).lang).toBe('ms');
+    expect(playOpening(fresh()).story.phase).toBe('tape');
   });
 });
 
@@ -380,13 +441,14 @@ describe('Vision 2050', () => {
 
 describe('prototype', () => {
   it('every party opens with the same corruption score', () => {
-    const scores = (['pakat', 'baris', 'perikanan', 'gps', 'grs'] as const).map((p) => newPrototype(p).metrics.corruption);
+    const ids = ['jambatan', 'tunas', 'akar', 'pelita', 'benteng'] as const;
+    const scores = ids.map((p) => newPrototype(p).metrics.corruption);
     expect(new Set(scores).size).toBe(1);
-    expect(new Set((['pakat', 'baris', 'perikanan', 'gps', 'grs'] as const).map((p) => newCampaign(p).metrics.happiness)).size).toBe(1);
+    expect(new Set(ids.map((p) => newCampaign({ ...CHAR, partyId: p }).metrics.happiness)).size).toBe(1);
   });
 
   it('construction finishes on the game clock', () => {
-    const s = advanceTime(newPrototype('pakat', T), T);
+    const s = advanceTime(newPrototype('jambatan', T), T);
     expect(s.built).toHaveLength(1);
   });
 });

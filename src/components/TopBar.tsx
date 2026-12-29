@@ -53,7 +53,7 @@ export function mainNumbers(g: GameState): NumberPill[] {
     ];
   }
   const cap = storageCap(g);
-  const seats = seatSplit(g, party.homeState);
+  const seats = seatSplit(g, g.stateId);
   const majority = Math.floor(seats.dunTotal / 2) + 1;
   return [
     { id: 'treasury', label: 'Funds', icon: 'coin', color: '#e9a23b', value: formatRM(g.treasury), sub: `/ ${formatRM(cap).replace('RM ', '')}`, pct: g.treasury / cap, title: 'State Treasury: land premiums, quit rent and forestry, plus federal grants.' },
@@ -164,7 +164,7 @@ export function TopBar({ g, dispatch }: { g: GameState; dispatch: Dispatch<Actio
     <header className="topbar">
       <button className="party glass" onClick={() => dispatch({ type: 'toggleHq' })} title="Open Party HQ">
         <span className="party-logo" style={{ background: party.color }}>{party.short}<i>{g.hqLevel}</i></span>
-        <span className="party-text"><b>{party.name}</b><small>{roleTitle(g)}</small></span>
+        <span className="party-text"><b>{g.partyName}</b><small>{roleTitle(g)}</small></span>
       </button>
 
       <div className="resources">
@@ -188,7 +188,7 @@ export function TopBar({ g, dispatch }: { g: GameState; dispatch: Dispatch<Actio
           ))}
         </div>
       )}
-      {g.mode === 'prototype' && <div className="proto-tag">Level 3 prototype · {STATES[party.homeState].name} · not saved</div>}
+      {g.mode === 'prototype' && <div className="proto-tag">Level 3 prototype · {STATES[g.stateId].name} · not saved</div>}
       {credits && <CreditsModal onClose={() => setCredits(false)} />}
     </header>
   );

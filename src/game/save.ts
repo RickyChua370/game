@@ -1,8 +1,14 @@
 // Saving to localStorage. Bump SAVE_VERSION whenever GameState changes shape.
 import type { GameState } from './core';
+import { PARTIES, type PartyId } from '../data/parties';
+import type { HomeStateId } from '../data/states';
 import { newStory } from './story';
 
 export const SAVE_VERSION = 1;
+
+// Parties before story v2: map old saves onto the new fictional parties and their old home states.
+const OLD_PARTIES: Record<string, PartyId> = { pakat: 'jambatan', baris: 'benteng', perikanan: 'akar', gps: 'pelita', grs: 'tunas' };
+const OLD_HOME: Record<string, HomeStateId> = { pakat: 'selangor', baris: 'johor', perikanan: 'kelantan', gps: 'sarawak', grs: 'sabah' };
 export const SAVE_KEY = 'malaysia-2050/save';
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -44,9 +50,18 @@ export function parseSave(json: string | null, tickSeconds: number): LoadResult 
       intro: st.intro === 'pick' ? 'pick' : null,
       playerName: st.playerName ?? '',
       lang: st.lang === 'ms' ? 'ms' : 'en',
-      story: st.story ? { ...st.story, replay: false } : { ...newStory('done'), seen: ['start'] },
+      story: st.story ? { ...st.story, replay: false, choices: st.story.choices ?? {} } : { ...newStory('done'), seen: ['start'] },
       visionStreak: st.visionStreak ?? {},
       visionDone: st.visionDone ?? [],
+      // Fields added by the character-creation story (v2). Old saves get defaults.
+      gender: st.gender === 'f' ? 'f' : 'm',
+      community: st.community ?? 'malay',
+      partyId: st.partyId in PARTIES ? st.partyId : OLD_PARTIES[st.partyId as string] ?? 'jambatan',
+      partyName: st.partyName ?? (PARTIES[(st.partyId in PARTIES ? st.partyId : OLD_PARTIES[st.partyId as string] ?? 'jambatan') as PartyId].name),
+      stateId: st.stateId ?? OLD_HOME[st.partyId as string] ?? 'selangor',
+      rivalGender: st.rivalGender === 'f' ? 'f' : 'm',
+      rivalPartyId: st.rivalPartyId ?? 'tunas',
+      stateHolders: st.stateHolders ?? {},
     };
     return { status: 'ok', state: { ...upgraded, ...TRANSIENT, clock: { ...st.clock, paused: true, tickSeconds } } };
   } catch {

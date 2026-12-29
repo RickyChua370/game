@@ -1,4 +1,5 @@
 // Vision 2050 scoring. Pure functions only.
+import { COMMUNITIES } from '../data/communities';
 import { VISION, VISION_GOALS, type Measure, type VisionGoal } from '../data/vision';
 import { clamp, withToast, type GameState } from './core';
 
@@ -57,7 +58,7 @@ export function updateVision(s: GameState, goals: VisionGoal[] = VISION_GOALS, r
     streak[g.id] = holds ? (streak[g.id] ?? 0) + 1 : 0;
     if ((streak[g.id] ?? 0) >= VISION.holdQuarters) {
       done.push(g.id);
-      next = withToast(next, `Vision 2050 goal fulfilled: ${g.title.en}. Its line on Tok Harun's tape lights up.`, 'good');
+      next = withToast(next, `Vision 2050 goal fulfilled: ${g.title.en}. Its line on ${COMMUNITIES[s.community].gg}'s tape lights up.`, 'good');
     }
   }
   return { ...next, visionStreak: streak, visionDone: done };

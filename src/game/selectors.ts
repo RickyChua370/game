@@ -1,25 +1,27 @@
-import { PARTIES, type PartyId } from '../data/parties';
-import { STATES, type StateId } from '../data/states';
+import type { PartyId } from '../data/parties';
+import { HOME_STATES, STATES, type HomeStateId, type StateId } from '../data/states';
 import { HQ_LEVELS } from '../data/progression';
 import { BUILDINGS } from '../data/buildings';
 import { freeContractors, freeSlot, type GameState } from './state';
 
 export type StateStatus =
   | { kind: 'governing' }
-  | { kind: 'linked'; unlockLevel: number }
   | { kind: 'rival'; holder: PartyId }
-  | { kind: 'federal-territory' };
+  | { kind: 'federal-territory' }
+  | { kind: 'other' };
+
+/** The player's home state, and the towns the branch works in. */
+export const homeState = (g: Pick<GameState, 'stateId'>) => g.stateId;
+export const homeTown = (g: Pick<GameState, 'stateId'>) => HOME_STATES[g.stateId as HomeStateId].homeTown;
+export const secondTown = (g: Pick<GameState, 'stateId'>) => HOME_STATES[g.stateId as HomeStateId].secondTown;
 
 export function stateStatus(g: GameState, id: StateId): StateStatus {
-  const party = PARTIES[g.partyId];
-  if (party.homeState === id) return { kind: 'governing' };
-  const link = party.linkedStates.find((l) => l.id === id);
-  if (link) {
-    return link.unlockLevel <= g.hqLevel ? { kind: 'governing' } : { kind: 'linked', unlockLevel: link.unlockLevel };
-  }
+  if (g.stateId === id) return { kind: 'governing' };
+  const holder = g.stateHolders[id];
+  if (holder) return { kind: 'rival', holder };
   const info = STATES[id];
-  if (info.kind === 'federal-territory' || !info.startingHolder) return { kind: 'federal-territory' };
-  return { kind: 'rival', holder: info.startingHolder };
+  if (info.kind === 'federal-territory') return { kind: 'federal-territory' };
+  return { kind: 'other' };
 }
 
 /** Mock seat split for the prototype. Real numbers come from the simulation later. */
@@ -27,7 +29,7 @@ export function seatSplit(g: GameState, id: StateId) {
   const info = STATES[id];
   const status = stateStatus(g, id);
   const dun = info.dunSeats ?? 0;
-  const share = status.kind === 'governing' ? 0.61 : status.kind === 'linked' ? 0.45 : 0.08;
+  const share = status.kind === 'governing' ? 0.61 : 0.08;
   return {
     dunYours: Math.round(dun * share),
     dunTotal: dun,
@@ -48,13 +50,11 @@ export const formatMonths = (quarters: number) => {
   return `${months} mo`;
 };
 
-export const fill = (text: string, g: GameState, towns: Record<string, string>) => {
-  const p = PARTIES[g.partyId];
-  return text
-    .replaceAll('{home}', STATES[p.homeState].name)
-    .replaceAll('{town2}', towns[p.secondTown])
-    .replaceAll('{town}', towns[p.homeTown]);
-};
+export const fill = (text: string, g: GameState, towns: Record<string, string>) =>
+  text
+    .replaceAll('{home}', STATES[g.stateId].name)
+    .replaceAll('{town2}', towns[secondTown(g)])
+    .replaceAll('{town}', towns[homeTown(g)]);
 
 export const TOWN_NAMES: Record<string, string> = {
   'kangar': 'Kangar', 'alor-setar': 'Alor Setar', 'george-town': 'George Town', 'ipoh': 'Ipoh',
@@ -67,13 +67,13 @@ export const TOWN_NAMES: Record<string, string> = {
 /** The player's title. At Level 3 it is the head of the home state's government. */
 export function roleTitle(g: GameState) {
   const lvl = HQ_LEVELS.find((l) => l.level === g.hqLevel)!;
-  const town = TOWN_NAMES[PARTIES[g.partyId].homeTown];
+  const town = TOWN_NAMES[homeTown(g)];
   if (g.hqLevel === 1) return `Branch leader, ${town}`;
   if (g.hqLevel === 2) return `ADUN for ${town}`;
   if (g.hqLevel !== 3) return lvl.role;
-  const home = PARTIES[g.partyId].homeState;
+  const home = g.stateId;
   if (home === 'sarawak') return 'Premier of Sarawak';
-  if (home === 'sabah' || home === 'penang' || home === 'melaka') return `Ketua Menteri of ${STATES[home].name}`;
+  if (home === 'sabah') return `Ketua Menteri of ${STATES[home].name}`;
   return `Menteri Besar of ${STATES[home].name}`;
 }
 

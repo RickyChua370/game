@@ -1,252 +1,331 @@
-// Original illustrations for the story. Figures are simple shapes with no likeness of any real person.
-import type { Art, Speaker } from '../data/story';
+// Story scenes as little dioramas: a room on an earth slab, like the state maps.
+// All original SVG. People are simple rounded figures; no real person is drawn.
+import { COMMUNITIES, type Gender } from '../data/communities';
+import type { Speaker } from '../data/story';
+import type { GameState } from '../game/state';
 
-type Head = 'tudung' | 'songkok' | 'short' | 'bun' | 'cap' | 'none';
+export interface Look {
+  skin: string;
+  hair: string;
+  head: 'short' | 'long' | 'tudung' | 'songkok';
+  gender: Gender;
+  /** Grey hair and glasses. */
+  old?: boolean;
+  /** Flat mouth and lowered brows. */
+  doubt?: boolean;
+}
 
-/** A standing figure, feet at (x, y). `s` scales it; 1 is about 120 units tall. */
-function Person({ x, y, s = 1, skin = '#c98e62', shirt = '#3d6f8f', legs = '#2f3b45', head = 'short', hair = '#231c18', arms = 'down', face = true, mood = 'smile' }: {
-  x: number; y: number; s?: number; skin?: string; shirt?: string; legs?: string; head?: Head; hair?: string;
-  arms?: 'down' | 'crossed' | 'out'; face?: boolean; mood?: 'smile' | 'doubt';
+/** How a character looks, from the player's community and gender. */
+export function lookFor(g: GameState, who: Speaker | 'gg' | 'player'): Look {
+  const c = COMMUNITIES[g.community];
+  if (who === 'gg') return { skin: c.skin, hair: '#cfc8bd', head: g.community === 'malay' ? 'songkok' : 'short', gender: 'm', old: true };
+  if (who === 'dad') return { skin: c.skin, hair: '#8a8378', head: g.community === 'malay' ? 'songkok' : 'short', gender: 'm', old: true };
+  if (who === 'rival') {
+    const gender = g.rivalGender;
+    return { skin: c.skin, hair: c.hair, head: headOf(g.community, gender), gender, doubt: true };
+  }
+  return { skin: c.skin, hair: c.hair, head: headOf(g.community, g.gender), gender: g.gender };
+}
+
+const headOf = (community: GameState['community'], gender: Gender): Look['head'] =>
+  gender === 'f' ? (community === 'malay' ? 'tudung' : 'long') : 'short';
+
+const shade = (hex: string, f: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `#${((c(n >> 16) << 16) | (c((n >> 8) & 255) << 8) | c(n & 255)).toString(16).padStart(6, '0')}`;
+};
+
+/** One person, drawn from the feet up (y = floor). */
+export function Fig({ x, y, s = 1, look, shirt = '#3d6f8f', legs = '#33404c', arms = 'down', gown = false, cap = false }: {
+  x: number; y: number; s?: number; look: Look; shirt?: string; legs?: string;
+  arms?: 'down' | 'crossed' | 'wave' | 'hold'; gown?: boolean; cap?: boolean;
 }) {
+  const { skin, hair, head } = look;
+  const hairC = look.old ? '#b9b2a6' : hair;
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-11 -46 L-12 0 L-3 0 L-1 -40 L1 -40 L3 0 L12 0 L11 -46 Z" fill={legs} />
-      <path d="M-17 -88 Q-18 -92 -10 -94 L10 -94 Q18 -92 17 -88 L14 -44 L-14 -44 Z" fill={shirt} />
-      {arms === 'down' && <><path d="M-17 -88 L-22 -50 L-16 -49 L-12 -80 Z" fill={shirt} /><path d="M17 -88 L22 -50 L16 -49 L12 -80 Z" fill={shirt} /></>}
-      {arms === 'crossed' && <path d="M-17 -86 L-19 -66 L19 -64 L17 -86 L12 -72 L-12 -73 Z" fill={shirt} stroke="#0002" strokeWidth="1" />}
-      {arms === 'out' && <><path d="M-17 -88 L-22 -50 L-16 -49 L-12 -80 Z" fill={shirt} /><path d="M15 -88 L42 -78 L40 -72 L14 -78 Z" fill={shirt} /><circle cx="43" cy="-75" r="3.5" fill={skin} /></>}
-      <rect x="-4" y="-100" width="8" height="8" fill={skin} />
-      {head === 'tudung' && <path d="M-15 -104 C-16 -128 16 -128 15 -104 L18 -86 C8 -82 -8 -82 -18 -86 Z" fill={hair} />}
-      {head === 'bun' && <><ellipse cx="0" cy="-112" rx="13" ry="13" fill={hair} /><circle cx="0" cy="-127" r="6" fill={hair} /></>}
-      <ellipse cx="0" cy="-110" rx="10" ry="11.5" fill={skin} />
-      {head === 'short' && <path d="M-11 -112 C-11 -126 11 -126 11 -112 C6 -118 -6 -118 -11 -112 Z" fill={hair} />}
-      {head === 'bun' && <path d="M-10.5 -112 C-9 -123 9 -123 10.5 -112 C5 -117 -5 -117 -10.5 -112 Z" fill={hair} />}
-      {head === 'songkok' && <path d="M-10.5 -114 L-10 -124 Q0 -127 10 -124 L10.5 -114 Q0 -116 -10.5 -114 Z" fill={hair} />}
-      {head === 'cap' && <><path d="M-10 -116 L-10 -122 L10 -122 L10 -116 Z" fill="#1c1c22" /><path d="M-18 -123 L0 -130 L18 -123 L0 -117 Z" fill="#1c1c22" /><path d="M14 -123 L16 -112" stroke="#e9b949" strokeWidth="1.5" /></>}
-      {face && <><circle cx="-3.6" cy="-110" r="1.1" fill="#2a1d16" /><circle cx="3.6" cy="-110" r="1.1" fill="#2a1d16" />{mood === 'smile'
-        ? <path d="M-3 -104.5 Q0 -102.5 3 -104.5" stroke="#2a1d16" strokeWidth="1.1" fill="none" strokeLinecap="round" />
-        : <><path d="M-6 -114 L-2 -113" stroke="#2a1d16" strokeWidth="1.1" strokeLinecap="round" /><path d="M6 -114.5 L2 -113.5" stroke="#2a1d16" strokeWidth="1.1" strokeLinecap="round" /><path d="M-3 -104 L3 -104.6" stroke="#2a1d16" strokeWidth="1.1" strokeLinecap="round" /></>}</>}
+      <ellipse cx="1" cy="1.5" rx="15" ry="3.4" fill="#1c3f4a22" />
+      {/* legs / gown */}
+      {gown
+        ? <path d="M-13 -52 L-17 0 L17 0 L13 -52 Z" fill={legs} />
+        : <><path d="M-11 -46 L-12.5 0 L-3.5 0 L-1 -40 L1 -40 L3.5 0 L12.5 0 L11 -46 Z" fill={legs} />
+          <path d="M1 -40 L3.5 0 L12.5 0 L11 -46 L4 -46 Z" fill="#0000001c" /></>}
+      {/* torso with a shaded side */}
+      <path d="M-17 -88 Q-18 -93 -10 -95 L10 -95 Q18 -93 17 -88 L14 -44 L-14 -44 Z" fill={shirt} />
+      <path d="M3 -95 L10 -95 Q18 -93 17 -88 L14 -44 L3 -44 Z" fill="#00000014" />
+      {gown && <path d="M-17 -88 L-19 -44 L19 -44 L17 -88 Q18 -93 10 -95 L-10 -95 Q-18 -93 -17 -88 Z" fill={legs} opacity="0.92" />}
+      {/* arms */}
+      {arms === 'down' && <><path d="M-17 -88 L-22 -50 L-16 -49 L-12 -80 Z" fill={shade(shirt, 0.92)} /><path d="M17 -88 L22 -50 L16 -49 L12 -80 Z" fill={shade(shirt, 0.85)} /></>}
+      {arms === 'crossed' && <path d="M-17 -86 L-19 -66 L19 -64 L17 -86 L12 -72 L-12 -73 Z" fill={shade(shirt, 0.9)} stroke="#00000022" strokeWidth="1" />}
+      {arms === 'wave' && <><path d="M-17 -88 L-22 -50 L-16 -49 L-12 -80 Z" fill={shade(shirt, 0.92)} /><path d="M15 -88 L38 -108 L42 -103 L19 -82 Z" fill={shade(shirt, 0.85)} /><circle cx="41" cy="-107" r="4" fill={skin} /></>}
+      {arms === 'hold' && <><path d="M-17 -88 L-24 -62 L-18 -60 L-12 -80 Z" fill={shade(shirt, 0.92)} /><path d="M17 -88 L26 -64 L20 -61 L12 -80 Z" fill={shade(shirt, 0.85)} /></>}
+      {/* neck + head */}
+      <rect x="-4" y="-102" width="8" height="9" fill={shade(skin, 0.9)} />
+      {head === 'tudung' && <path d="M-15 -105 C-16 -129 16 -129 15 -105 L19 -84 C8 -80 -8 -80 -19 -84 Z" fill={hairC} />}
+      {head === 'long' && <path d="M-13 -108 C-14 -128 14 -128 13 -108 L15 -86 C8 -82 -8 -82 -15 -86 Z" fill={hairC} />}
+      <ellipse cx="0" cy="-110" rx="10.5" ry="12" fill={skin} />
+      <ellipse cx="4.5" cy="-108" rx="6" ry="9" fill="#00000010" />
+      {head === 'short' && <path d="M-11.5 -112 C-11.5 -127 11.5 -127 11.5 -112 C6 -119 -6 -119 -11.5 -112 Z" fill={hairC} />}
+      {head === 'long' && <path d="M-10.5 -113 C-9 -124 9 -124 10.5 -113 C5 -118 -5 -118 -10.5 -113 Z" fill={hairC} />}
+      {head === 'songkok' && <path d="M-10.5 -114 L-10 -125 Q0 -128 10 -125 L10.5 -114 Q0 -116.5 -10.5 -114 Z" fill="#1f1a17" />}
+      {cap && <><path d="M-10 -116 L-10 -123 L10 -123 L10 -116 Z" fill="#1c1c22" /><path d="M-19 -123.5 L0 -131 L19 -123.5 L0 -117 Z" fill="#1c1c22" /><path d="M14 -123 L16.5 -111" stroke="#e9b949" strokeWidth="1.6" /></>}
+      {/* face */}
+      <circle cx="-3.8" cy="-110" r="1.15" fill="#2a1d16" />
+      <circle cx="3.8" cy="-110" r="1.15" fill="#2a1d16" />
+      {look.old && <g fill="none" stroke="#3a2a22" strokeWidth="1"><circle cx="-3.8" cy="-110" r="3" /><circle cx="3.8" cy="-110" r="3" /><path d="M-0.8 -110 H0.8" /></g>}
+      {look.doubt
+        ? <><path d="M-6.5 -114.5 L-2 -113.2" stroke="#2a1d16" strokeWidth="1.2" strokeLinecap="round" /><path d="M6.5 -115 L2 -113.7" stroke="#2a1d16" strokeWidth="1.2" strokeLinecap="round" /><path d="M-3 -104 L3 -104.7" stroke="#2a1d16" strokeWidth="1.2" strokeLinecap="round" /></>
+        : <path d="M-3 -104.5 Q0 -102.3 3 -104.5" stroke="#2a1d16" strokeWidth="1.2" fill="none" strokeLinecap="round" />}
     </g>
   );
 }
 
 /** Round portrait for speech bubbles. */
-export function Portrait({ who, size = 44 }: { who: Speaker | 'harun'; size?: number }) {
-  const p = {
-    maksom: { bg: '#f3dcc0', skin: '#c08a60', top: '#7a4f8a' },
-    aina: { bg: '#d3e9f6', skin: '#d6a37a', top: '#2f8f83' },
-    zul: { bg: '#e8ded0', skin: '#b17652', top: '#3d5f8f' },
-    senang: { bg: '#f2e4ad', skin: '#c48a5e', top: '#b2482f' },
-    harun: { bg: '#d8c3a0', skin: '#8c6c4c', top: '#4a3a2a' },
-  }[who];
+export function Portrait({ look, size = 44 }: { look: Look; size?: number }) {
+  const bg = shade(look.skin, 1.35);
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className="portrait" aria-hidden>
-      <clipPath id={`pc-${who}`}><circle cx="32" cy="32" r="32" /></clipPath>
-      <g clipPath={`url(#pc-${who})`}>
-        <rect width="64" height="64" fill={p.bg} />
-        {who === 'maksom' && <path d="M17 30 C16 10 48 10 47 30 L50 52 C40 58 24 58 14 52 Z" fill={p.top} />}
-        {who === 'aina' && <><circle cx="32" cy="27" r="13.5" fill="#2b211d" /><circle cx="32" cy="11" r="6" fill="#2b211d" /></>}
-        <path d="M8 66 C10 50 21 45 32 45 C43 45 54 50 56 66 Z" fill={who === 'maksom' ? '#9b6aa8' : p.top} />
-        {who === 'senang' && <path d="M24 46 L32 56 L40 46" fill="none" stroke="#f2c14e" strokeWidth="2.5" />}
-        <rect x="28" y="38" width="8" height="8" fill={p.skin} />
-        <ellipse cx="32" cy="30" rx="10" ry="11.5" fill={p.skin} />
-        {who === 'aina' && <path d="M21.5 28 C22 17 42 17 42.5 28 C37 22 27 22 21.5 28 Z" fill="#2b211d" />}
-        {who === 'zul' && <path d="M21.5 28 C21 15 43 15 42.5 28 C40 22 24 22 21.5 28 Z" fill="#1f1a17" />}
-        {who === 'senang' && <path d="M21.5 27 C22 16 42 16 42.5 27 C38 20 26 20 21.5 27 Z" fill="#141210" />}
-        {who === 'harun' && <path d="M21.5 25 L22 15 Q32 12 42 15 L42.5 25 Q32 23 21.5 25 Z" fill="#2c2218" />}
-        {who === 'maksom' && <g fill="none" stroke="#3a2a22" strokeWidth="1.3"><circle cx="28" cy="30" r="3.4" /><circle cx="36" cy="30" r="3.4" /><path d="M31.4 30 H32.6" /></g>}
-        {who === 'senang'
-          ? <path d="M23.5 28.5 H40.5 L39.5 32 Q37 33.5 34 32 L32 30.5 L30 32 Q27 33.5 24.5 32 Z" fill="#141210" />
-          : <><circle cx="28" cy="30" r="1.3" fill="#2a1d16" /><circle cx="36" cy="30" r="1.3" fill="#2a1d16" /></>}
-        {who === 'zul'
-          ? <><path d="M25 25.5 L30 27" stroke="#1f1a17" strokeWidth="1.6" /><path d="M39 25.5 L34 27" stroke="#1f1a17" strokeWidth="1.6" /><path d="M28.5 37 H35.5" stroke="#2a1d16" strokeWidth="1.3" strokeLinecap="round" /></>
-          : <path d="M28 36 Q32 39 36 36" stroke="#2a1d16" strokeWidth="1.3" fill="none" strokeLinecap="round" />}
+      <clipPath id={`pc-${look.skin}-${look.head}-${look.gender}-${look.old ? 'o' : ''}${look.doubt ? 'd' : ''}`}><circle cx="32" cy="32" r="32" /></clipPath>
+      <g clipPath={`url(#pc-${look.skin}-${look.head}-${look.gender}-${look.old ? 'o' : ''}${look.doubt ? 'd' : ''}`}>
+        <rect width="64" height="64" fill={bg} />
+        <g transform="translate(32 76) scale(1.28)">
+          <path d="M-17 -24 Q-18 -29 -10 -31 L10 -31 Q18 -29 17 -24 L15 0 L-15 0 Z" fill={look.doubt ? '#3d5f8f' : look.old ? '#5f6a55' : '#7a5a8f'} />
+          <rect x="-4" y="-38" width="8" height="9" fill={shade(look.skin, 0.9)} />
+          {look.head === 'tudung' && <path d="M-15 -41 C-16 -65 16 -65 15 -41 L19 -20 C8 -16 -8 -16 -19 -20 Z" fill={look.old ? '#b9b2a6' : look.hair} />}
+          {look.head === 'long' && <path d="M-13 -44 C-14 -64 14 -64 13 -44 L15 -22 C8 -18 -8 -18 -15 -22 Z" fill={look.old ? '#b9b2a6' : look.hair} />}
+          <ellipse cx="0" cy="-46" rx="10.5" ry="12" fill={look.skin} />
+          {look.head === 'short' && <path d="M-11.5 -48 C-11.5 -63 11.5 -63 11.5 -48 C6 -55 -6 -55 -11.5 -48 Z" fill={look.old ? '#b9b2a6' : look.hair} />}
+          {look.head === 'long' && <path d="M-10.5 -49 C-9 -60 9 -60 10.5 -49 C5 -54 -5 -54 -10.5 -49 Z" fill={look.old ? '#b9b2a6' : look.hair} />}
+          {look.head === 'songkok' && <path d="M-10.5 -50 L-10 -61 Q0 -64 10 -61 L10.5 -50 Q0 -52.5 -10.5 -50 Z" fill="#1f1a17" />}
+          <circle cx="-3.8" cy="-46" r="1.15" fill="#2a1d16" />
+          <circle cx="3.8" cy="-46" r="1.15" fill="#2a1d16" />
+          {look.old && <g fill="none" stroke="#3a2a22" strokeWidth="1"><circle cx="-3.8" cy="-46" r="3" /><circle cx="3.8" cy="-46" r="3" /><path d="M-0.8 -46 H0.8" /></g>}
+          {look.doubt
+            ? <><path d="M-6.5 -50.5 L-2 -49.2" stroke="#2a1d16" strokeWidth="1.2" strokeLinecap="round" /><path d="M6.5 -51 L2 -49.7" stroke="#2a1d16" strokeWidth="1.2" strokeLinecap="round" /><path d="M-3 -40 L3 -40.7" stroke="#2a1d16" strokeWidth="1.2" strokeLinecap="round" /></>
+            : <path d="M-3 -40.5 Q0 -38.3 3 -40.5" stroke="#2a1d16" strokeWidth="1.2" fill="none" strokeLinecap="round" />}
+        </g>
       </g>
     </svg>
   );
 }
 
-const SEPIA = '#5b4630';
-
-function Photo() {
-  // Back row higher and smaller. Index 1 of the back row is Tok Harun.
-  const back = [150, 205, 260, 315, 370, 425, 480];
-  const front = [178, 238, 298, 358, 418, 478];
+/** A diorama room: floor slab with an earth edge, and a back wall. */
+function Room({ x, y, w, d, floor, wall, wallSide }: { x: number; y: number; w: number; d: number; floor: string; wall: string; wallSide: string }) {
+  const skew = d * 0.5;
   return (
-    <>
-      <rect width="640" height="320" fill="#3d2f25" />
-      <rect width="640" height="320" fill="url(#wood)" opacity="0.5" />
-      <g transform="rotate(-2.5 320 160)">
-        <rect x="88" y="22" width="464" height="282" fill="#f4ecdc" />
-        <rect x="102" y="36" width="436" height="226" fill="#d6c09a" />
-        <rect x="102" y="36" width="436" height="120" fill="#cbb38a" />
-        {[130, 190, 250, 390, 450, 510].map((x) => <rect key={x} x={x} y="48" width="16" height="140" fill="#bfa47a" />)}
-        <path d="M120 48 H520 L500 36 H140 Z" fill="#b5996e" />
-        <rect x="102" y="186" width="436" height="76" fill="#bda57c" />
-        {back.map((x, i) => (
-          <Person key={x} x={x} y={208} s={0.62} skin="#7d6247" shirt={SEPIA} legs="#4a3825" hair="#33261a"
-            head={i % 3 === 1 ? 'songkok' : 'short'} face={false} />
-        ))}
-        {front.map((x, i) => (
-          <Person key={x} x={x} y={262} s={0.7} skin="#86694c" shirt="#4f3c28" legs="#3f3020" hair="#2c2116"
-            head={i % 2 === 0 ? 'songkok' : 'short'} face={false} />
-        ))}
-        <rect x="102" y="36" width="436" height="226" fill="url(#grain)" opacity="0.35" />
-        <ellipse cx="205" cy="133" rx="17" ry="21" fill="none" stroke="#d23b2f" strokeWidth="3" transform="rotate(-8 205 133)" strokeDasharray="70 4 50 0" />
-        <path d="M226 118 Q262 84 300 80" fill="none" stroke="#d23b2f" strokeWidth="2.2" strokeLinecap="round" />
-        <text x="306" y="84" fill="#d23b2f" className="hand" fontSize="22">Tok Harun</text>
-        <text x="320" y="290" textAnchor="middle" fill="#6b5a45" className="hand" fontSize="20">London, 1956</text>
-      </g>
-    </>
+    <g>
+      {/* back wall */}
+      <path d={`M${x - skew} ${y - 236} L${x + w - skew} ${y - 236} L${x + w} ${y - 236 + d * 0.0} L${x + w} ${y - d} L${x + w - skew} ${y - d - 0} L${x - skew} ${y - d} Z`} fill="none" />
+      <path d={`M${x - skew} ${y - 240} L${x + w - skew} ${y - 240} L${x + w} ${y - 240 + 0} L${x + w} ${y - d} L${x} ${y - d} L${x - skew} ${y - d} Z`} fill="none" />
+      <polygon points={`${x - skew},${y - 240} ${x + w - skew},${y - 240} ${x + w},${y - d} ${x},${y - d}`} fill={wall} />
+      <polygon points={`${x + w - skew},${y - 240} ${x + w - skew + 26},${y - 226} ${x + w + 26},${y - d + 14} ${x + w},${y - d}`} fill={wallSide} />
+      {/* floor */}
+      <polygon points={`${x - skew},${y - d} ${x + w},${y - d} ${x + w + skew},${y} ${x},${y}`} fill={floor} />
+      <polygon points={`${x - skew},${y - d} ${x + w},${y - d} ${x + w + skew},${y} ${x},${y}`} fill="none" stroke="#00000010" strokeWidth="1.5" />
+      {/* earth slab edge, like the state maps */}
+      <polygon points={`${x},${y} ${x + w + skew},${y} ${x + w + skew},${y + 16} ${x},${y + 16}`} fill="#9a7a52" />
+      <polygon points={`${x},${y} ${x + w + skew},${y} ${x + w + skew},${y + 5} ${x},${y + 5}`} fill="#c8a878" />
+      <polygon points={`${x + w + skew},${y} ${x + w + skew + 14},${y - 9} ${x + w + skew + 14},${y + 7} ${x + w + skew},${y + 16}`} fill="#7d6240" />
+    </g>
   );
 }
 
-function Graduation() {
+/** The framed photograph of the great-grandfather, faceless. */
+function PhotoFrame({ x, y, s = 1, gg }: { x: number; y: number; s?: number; gg: Look }) {
   return (
-    <>
-      <rect width="640" height="320" fill="url(#day)" />
-      <circle cx="560" cy="62" r="26" fill="#ffe7a3" />
-      <g fill="#e9e2d4">
-        <rect x="120" y="96" width="400" height="150" />
-        <path d="M300 96 L320 40 L340 96 Z" fill="#d9cfbc" />
-        <rect x="306" y="58" width="28" height="40" fill="#d9cfbc" />
-        <circle cx="320" cy="72" r="8" fill="#fff" stroke="#b5aa94" strokeWidth="2" />
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <rect width="78" height="98" rx="3" fill="#e9dcc2" stroke="#a88d63" strokeWidth="5" />
+      <rect x="9" y="9" width="60" height="80" fill="#cdb488" />
+      <g transform="translate(39 92) scale(0.62)">
+        <path d="M-11 -46 L-12 0 L12 0 L11 -46 Z" fill="#4a3a2a" />
+        <path d="M-17 -88 Q-18 -92 -10 -94 L10 -94 Q18 -92 17 -88 L14 -44 L-14 -44 Z" fill="#4a3a2a" />
+        <rect x="-4" y="-100" width="8" height="8" fill={gg.skin} />
+        <ellipse cx="0" cy="-108" rx="10" ry="11.5" fill={gg.skin} />
+        {gg.head === 'songkok'
+          ? <path d="M-10.5 -112 L-10 -122 Q0 -125 10 -122 L10.5 -112 Q0 -114.5 -10.5 -112 Z" fill="#2c2218" />
+          : <path d="M-11 -110 C-11 -124 11 -124 11 -110 C6 -117 -6 -117 -11 -110 Z" fill="#cfc8bd" />}
       </g>
-      {[150, 200, 250, 390, 440, 490].map((x) => <rect key={x} x={x} y="120" width="18" height="100" fill="#cfc4ae" />)}
-      <path d="M286 246 V160 Q320 126 354 160 V246 Z" fill="#b9ae98" />
-      <rect y="240" width="640" height="80" fill="#8cc46e" />
-      <rect y="240" width="640" height="10" fill="#7ab35d" />
-      <Person x={222} y={300} s={0.95} skin="#c4875c" shirt="#d2694f" legs="#5b4a64" head="tudung" hair="#a8c4d8" />
-      <Person x={262} y={302} s={1.02} skin="#b77d55" shirt="#4f86a8" legs="#2f3b45" head="short" hair="#3b3b3b" />
-      <Person x={330} y={306} s={1.12} skin="#c8925f" shirt="#1d1d26" legs="#1d1d26" head="cap" arms="out" />
-      <g transform="translate(374 220) rotate(-12)">
-        <rect x="-8" y="-14" width="16" height="26" rx="3" fill="#20262b" />
-        <rect x="-6" y="-11" width="12" height="18" rx="1.5" fill="#7fd0ff" />
-        <path d="M12 -10 q5 4 0 8 M16 -13 q8 7 0 14" fill="none" stroke="#e2574c" strokeWidth="2" strokeLinecap="round" className="buzz" />
-      </g>
-      {Array.from({ length: 28 }, (_, i) => (
-        <rect key={i} x={(i * 97) % 600 + 20} y={(i * 53) % 150 + 10} width="6" height="3" rx="1"
-          fill={['#e2574c', '#f0a020', '#4aa3df', '#5fae6b'][i % 4]} transform={`rotate(${i * 37} ${(i * 97) % 600 + 23} ${(i * 53) % 150 + 11})`} />
-      ))}
-    </>
+    </g>
   );
 }
 
-function Office({ color, short }: { color: string; short: string }) {
+/** The old reel-to-reel tape recorder. */
+function Recorder({ x, y, s = 1, playing }: { x: number; y: number; s?: number; playing: boolean }) {
   return (
-    <>
-      <rect width="640" height="320" fill="#efe3cf" />
-      <rect y="238" width="640" height="82" fill="#c9a77f" />
-      <rect x="60" y="48" width="150" height="104" fill="#b7dbe8" stroke="#fff" strokeWidth="8" />
-      <path d="M135 48 V152 M60 100 H210" stroke="#fff" strokeWidth="5" />
-      <rect x="250" y="36" width="200" height="64" rx="6" fill={color} />
-      <text x="350" y="78" textAnchor="middle" fill="#fff" fontSize="30" fontWeight="700">{short}</text>
-      <rect x="480" y="70" width="110" height="90" fill="#b98a5a" />
-      {[[490, 80, '#fff8d6'], [530, 86, '#ffe0e0'], [500, 120, '#dff0ff'], [548, 124, '#fff']].map(([x, y, f]) => (
-        <rect key={`${x}${y}`} x={x as number} y={y as number} width="32" height="26" fill={f as string} transform={`rotate(${((x as number) % 7) - 3} ${x} ${y})`} />
-      ))}
-      <rect x="70" y="200" width="230" height="16" fill="#8a5a36" />
-      <rect x="82" y="216" width="10" height="56" fill="#73492b" />
-      <rect x="278" y="216" width="10" height="56" fill="#73492b" />
-      <rect x="110" y="180" width="54" height="20" fill="#f5f5f5" />
-      <rect x="196" y="170" width="40" height="30" rx="4" fill="#2c3a44" />
-      <Person x={430} y={300} s={1.5} skin="#b17652" shirt="#3d5f8f" legs="#2a3440" head="short" hair="#1f1a17" arms="crossed" mood="doubt" />
-    </>
-  );
-}
-
-function Flood() {
-  return (
-    <>
-      <rect width="640" height="320" fill="url(#dusk)" />
-      {[40, 170, 300, 430, 560].map((x, i) => (
-        <g key={x}>
-          <rect x={x - 50} y={118 + (i % 2) * 6} width="110" height="110" fill={['#e7d6bb', '#d9c7e0', '#cfe0cf', '#e8cdbf', '#d4dbe6'][i]} />
-          <path d={`M${x - 58} ${122 + (i % 2) * 6} L${x + 5} ${80 + (i % 2) * 6} L${x + 68} ${122 + (i % 2) * 6} Z`} fill="#9b4f3d" />
-          <rect x={x - 30} y={150} width="26" height="26" fill="#ffe8a8" opacity="0.85" />
-          <rect x={x + 14} y={168} width="24" height="56" fill="#7a5a44" />
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <rect x="-160" y="-12" width="320" height="92" rx="12" fill="#7a6a58" />
+      <rect x="-160" y="-12" width="320" height="22" rx="10" fill="#8d7c69" />
+      <rect x="-160" y="60" width="320" height="20" rx="10" fill="#00000022" />
+      <rect x="-40" y="42" width="80" height="24" rx="5" fill="#2b2a2a" />
+      {[-22, 0, 22].map((x) => <circle key={x} cx={x} cy="54" r="5.5" fill="#c9b79b" />)}
+      <path d="M-86 -44 L86 -44" stroke="#4b3a2c" strokeWidth="2.5" />
+      {[-86, 86].map((cx) => (
+        <g key={cx} transform={`translate(${cx} -44)`}>
+          <g className={playing ? 'reel spin' : 'reel'}>
+            <circle r="46" fill="#3b3330" />
+            <circle r="31" fill="#5b4a3f" />
+            <circle r="8.5" fill="#c9b79b" />
+            {[0, 120, 240].map((a) => <path key={a} d="M0 -11 L-7.5 -27 L7.5 -27 Z" fill="#2b2523" transform={`rotate(${a})`} />)}
+          </g>
         </g>
       ))}
-      <rect y="216" width="640" height="104" fill="#6d7a80" />
-      <path d="M0 236 Q40 228 80 236 T160 236 T240 236 T320 236 T400 236 T480 236 T560 236 T640 236 V320 H0 Z" fill="#6fa6c9" opacity="0.92" className="water" />
-      <path d="M0 252 Q50 244 100 252 T200 252 T300 252 T400 252 T500 252 T600 252 T700 252" fill="none" stroke="#d7ecf7" strokeWidth="2" opacity="0.7" />
-      <g transform="translate(88 266)">
-        <rect x="-30" y="-6" width="60" height="12" fill="#3b4246" />
-        {[-22, -12, -2, 8, 18].map((x) => <rect key={x} x={x} y="-4" width="4" height="8" fill="#20262a" />)}
-        <path d="M-26 -8 q6 -6 12 0 q6 -7 13 0 q6 -6 12 0" fill="#6b8e3a" />
+      <rect x="118" y="30" width="30" height="10" rx="5" fill={playing ? '#d84a3a' : '#5b4a3f'} />
+    </g>
+  );
+}
+
+const GRASS = '#9ccb85';
+
+function Graduation({ player, dad }: { player: Look; dad: Look }) {
+  return (
+    <>
+      <rect width="640" height="320" fill="#bfe0ea" />
+      <rect width="640" height="320" fill="url(#sg-sky)" />
+      <circle cx="560" cy="52" r="26" fill="#f7dc7a" />
+      {/* university hall behind the stage */}
+      <g transform="translate(120 82)">
+        <rect x="0" y="30" width="400" height="130" fill="#efe6d2" />
+        <rect x="-10" y="18" width="420" height="16" fill="#d8c9a8" />
+        <path d="M190 18 L200 -22 L210 18 Z" fill="#d8c9a8" />
+        <circle cx="200" cy="-6" r="9" fill="#efe6d2" stroke="#c9b98f" strokeWidth="3" />
+        {[30, 100, 170, 240, 310].map((x) => <rect key={x} x={x} y="44" width="26" height="116" fill="#e2d4b4" />)}
+        <path d="M120 160 L120 100 Q160 78 200 100 L200 160 Z" fill="#c9b98f" />
       </g>
-      <Person x={440} y={306} s={1.35} skin="#c08a60" shirt="#9b6aa8" legs="#7a4f8a" head="tudung" hair="#7a4f8a" arms="out" />
-      <g transform="translate(500 186) rotate(28)">
-        <rect x="-3" y="0" width="6" height="92" rx="2" fill="#8a5a36" />
-        <path d="M-14 90 H14 L10 118 Q0 124 -10 118 Z" fill="#9aa3a8" />
-      </g>
-      <g className="rain" stroke="#cfe3f2" strokeWidth="1.6" opacity="0.65">
-        {Array.from({ length: 60 }, (_, i) => {
-          const x = (i * 71) % 660 - 10, y = (i * 37) % 300;
-          return <path key={i} d={`M${x} ${y} l-6 16`} />;
-        })}
-      </g>
+      {/* stage slab on grass */}
+      <polygon points="40,242 600,242 640,300 0,300" fill={GRASS} />
+      <polygon points="150,236 490,236 520,286 120,286" fill="#a9825c" />
+      <polygon points="120,286 520,286 520,298 120,298" fill="#7d6240" />
+      <polygon points="120,286 520,286 520,291 120,291" fill="#c8a878" />
+      {/* confetti */}
+      {Array.from({ length: 26 }, (_, i) => (
+        <rect key={i} x={(i * 97) % 620 + 6} y={(i * 53) % 150 + 12} width="5" height="8" rx="1.5"
+          fill={['#e2574c', '#e9a23b', '#3f9a5a', '#2a7cc0'][i % 4]} transform={`rotate(${(i * 37) % 80 - 40} ${(i * 97) % 620 + 8} ${(i * 53) % 150 + 16})`} />
+      ))}
+      <Fig x={300} y={284} s={1.06} look={dad} shirt="#5f6a55" legs="#3c4438" arms="wave" />
+      <Fig x={392} y={288} s={1.12} look={player} legs="#1d1d26" gown cap arms="hold" />
     </>
   );
 }
 
-function Tape({ playing }: { playing: boolean }) {
+function Office({ rival, color, short }: { rival: Look; color: string; short: string }) {
+  return (
+    <>
+      <rect width="640" height="320" fill="#d8cdbb" />
+      <Room x={70} y={288} w={440} d={64} floor="#c2a074" wall="#efe6d2" wallSide="#d8c9a8" />
+      {/* window with the town outside */}
+      <g transform="translate(96 64)">
+        <rect width="118" height="92" fill="#bfe0ea" stroke="#fff" strokeWidth="7" />
+        <path d="M0 92 L0 62 L18 62 L18 46 L38 46 L38 70 L58 70 L58 40 L80 40 L80 66 L100 66 L100 92 Z" fill="#8fa8b5" />
+        <line x1="59" y1="0" x2="59" y2="92" stroke="#fff" strokeWidth="6" />
+      </g>
+      {/* party flag */}
+      <g transform="translate(268 42)">
+        <rect width="150" height="86" rx="7" fill={color} />
+        <rect width="150" height="86" rx="7" fill="none" stroke="#00000022" strokeWidth="2" />
+        <text x="75" y="60" textAnchor="middle" fill="#fff" fontSize="52" fontWeight="700">{short}</text>
+      </g>
+      {/* notice board */}
+      <g transform="translate(452 58)">
+        <rect width="86" height="76" rx="4" fill="#b98d54" stroke="#8f6a3a" strokeWidth="4" />
+        <rect x="9" y="9" width="24" height="20" fill="#f6ecd2" transform="rotate(-4 21 19)" />
+        <rect x="42" y="12" width="22" height="18" fill="#f2c1c1" transform="rotate(3 53 21)" />
+        <rect x="14" y="40" width="26" height="20" fill="#d2e4f2" transform="rotate(2 27 50)" />
+        <rect x="48" y="42" width="22" height="18" fill="#fff" transform="rotate(-3 59 51)" />
+      </g>
+      {/* desk */}
+      <g transform="translate(150 196)">
+        <polygon points="0,0 190,0 204,22 -14,22" fill="#8a5f36" />
+        <rect x="-8" y="22" width="14" height="52" fill="#6d4826" />
+        <rect x="180" y="22" width="14" height="52" fill="#6d4826" />
+        <rect x="36" y="-16" width="52" height="16" rx="2" fill="#f6f2e8" />
+        <rect x="120" y="-30" width="26" height="30" rx="3" fill="#33404c" />
+      </g>
+      <Fig x={470} y={280} s={1.35} look={rival} shirt="#3d5f8f" arms="crossed" />
+    </>
+  );
+}
+
+function Home({ player, dad, gg, playing }: { player: Look; dad: Look; gg: Look; playing: boolean }) {
   return (
     <>
       <rect width="640" height="320" fill="#2b2a3a" />
-      <ellipse cx="200" cy="60" rx="220" ry="160" fill="#f5c76b" opacity="0.18" />
-      <rect y="230" width="640" height="90" fill="#5a3d2b" />
-      <rect y="226" width="640" height="8" fill="#6d4c35" />
-      <g transform="translate(80 120)">
-        <rect width="72" height="92" fill="#e9dcc2" stroke="#a88d63" strokeWidth="5" />
-        <rect x="9" y="9" width="54" height="74" fill="#cdb48c" />
-        <Person x={36} y={86} s={0.58} skin="#8c6c4c" shirt="#4a3a2a" legs="#4a3a2a" head="songkok" hair="#2c2218" face={false} />
-        <path d="M36 92 L30 116 M36 92 L42 116" stroke="#6d4c35" strokeWidth="3" />
+      <ellipse cx="400" cy="150" rx="280" ry="180" fill="#f5c76b" opacity="0.15" />
+      <Room x={60} y={292} w={460} d={66} floor="#6b4c33" wall="#3a3850" wallSide="#2e2c42" />
+      {/* window: night */}
+      <g transform="translate(100 52)">
+        <rect width="104" height="86" fill="#1d2438" stroke="#4a4664" strokeWidth="7" />
+        <circle cx="76" cy="24" r="10" fill="#e8e2c8" />
+        {[8, 30, 52].map((x) => <circle key={x} cx={x} cy={18 + (x % 3) * 8} r="1.4" fill="#e8e2c8" opacity="0.8" />)}
+        <line x1="52" y1="0" x2="52" y2="86" stroke="#4a4664" strokeWidth="5" />
       </g>
-      <g transform="translate(320 150)">
-        <rect x="-150" y="-10" width="300" height="86" rx="10" fill="#7a6a58" />
-        <rect x="-150" y="-10" width="300" height="20" rx="6" fill="#8d7c69" />
-        <rect x="-38" y="40" width="76" height="22" rx="4" fill="#2b2a2a" />
-        {[-20, 0, 20].map((x) => <circle key={x} cx={x} cy="51" r="5" fill="#c9b79b" />)}
-        <path d="M-80 -40 L80 -40" stroke="#4b3a2c" strokeWidth="2" />
-        {[-80, 80].map((cx) => (
-          <g key={cx} transform={`translate(${cx} -40)`}>
-            <g className={playing ? 'reel spin' : 'reel'}>
-              <circle r="44" fill="#3b3330" />
-              <circle r="30" fill="#5b4a3f" />
-              <circle r="8" fill="#c9b79b" />
-              {[0, 120, 240].map((a) => <path key={a} d="M0 -10 L-7 -26 L7 -26 Z" fill="#2b2523" transform={`rotate(${a})`} />)}
-            </g>
-          </g>
-        ))}
+      {/* the photograph on the wall */}
+      <PhotoFrame x={278} y={46} s={0.86} gg={gg} />
+      {/* lamp */}
+      <g transform="translate(552 128)">
+        <ellipse cx="0" cy="18" rx="46" ry="42" fill="#f5c76b" opacity="0.22" />
+        <path d="M-14 0 L14 0 L8 -18 L-8 -18 Z" fill="#e8b45a" />
+        <rect x="-2.5" y="0" width="5" height="70" fill="#5a4632" />
+        <ellipse cx="0" cy="72" rx="14" ry="4" fill="#4a3a2a" />
       </g>
-      <Person x={560} y={300} s={1.2} skin="#c08a60" shirt="#9b6aa8" legs="#7a4f8a" head="tudung" hair="#7a4f8a" />
+      {/* sofa against the wall */}
+      <g transform="translate(310 168)">
+        <rect x="-110" y="-58" width="220" height="34" rx="12" fill="#8a5644" />
+        <rect x="-116" y="-56" width="26" height="66" rx="10" fill="#7a4a3a" />
+        <rect x="90" y="-56" width="26" height="66" rx="10" fill="#7a4a3a" />
+        <rect x="-110" y="-30" width="220" height="40" rx="12" fill="#7a4a3a" />
+        <rect x="-76" y="-52" width="52" height="34" rx="8" fill="#c9a25e" />
+        <rect x="24" y="-52" width="52" height="34" rx="8" fill="#5f7a8c" />
+      </g>
+      {/* coffee table with the recorder */}
+      <g transform="translate(310 258)">
+        <polygon points="-130,-6 130,-6 142,10 -142,10" fill="#8a5f36" />
+        <rect x="-120" y="10" width="12" height="28" fill="#6d4826" />
+        <rect x="108" y="10" width="12" height="28" fill="#6d4826" />
+      </g>
+      <Recorder x={310} y={226} s={0.52} playing={playing} />
+      <Fig x={128} y={286} s={1.12} look={player} shirt="#4f86a8" arms="down" />
+      <Fig x={486} y={280} s={1.1} look={dad} shirt="#5f6a55" legs="#3c4438" arms="hold" />
     </>
   );
 }
 
-export function StoryArt({ art, color, short, playing = false }: { art: Art; color: string; short: string; playing?: boolean }) {
+function TapeScene({ gg, playing }: { gg: Look; playing: boolean }) {
   return (
-    <svg viewBox="0 0 640 320" preserveAspectRatio="xMidYMid slice" className={`story-svg ${art}`} role="img" aria-label={ART_LABEL[art]}>
-      <defs>
-        <linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9fd3f2" /><stop offset="1" stopColor="#e6f4fb" /></linearGradient>
-        <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4a5a72" /><stop offset="1" stopColor="#8b97a8" /></linearGradient>
-        <pattern id="wood" width="80" height="12" patternUnits="userSpaceOnUse"><path d="M0 6 Q20 2 40 6 T80 6" stroke="#2a1f18" strokeWidth="2" fill="none" /></pattern>
-        <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.7" fill="#5b4630" /><circle cx="4" cy="4" r="0.5" fill="#fff" /></pattern>
-      </defs>
-      {art === 'photo' && <Photo />}
-      {art === 'graduation' && <Graduation />}
-      {art === 'office' && <Office color={color} short={short} />}
-      {art === 'flood' && <Flood />}
-      {art === 'tape' && <Tape playing={playing} />}
-    </svg>
+    <>
+      <rect width="640" height="320" fill="#232230" />
+      <ellipse cx="320" cy="150" rx="260" ry="160" fill="#f5c76b" opacity="0.14" />
+      <polygon points="0,236 640,236 640,320 0,320" fill="#5a3d2b" />
+      <polygon points="0,236 640,236 640,246 0,246" fill="#6d4c35" />
+      <g transform="translate(110 110)">
+        <PhotoFrame x={0} y={0} gg={gg} />
+        <path d="M39 100 L32 124 M39 100 L46 124" stroke="#6d4c35" strokeWidth="3.5" />
+      </g>
+      <Recorder x={360} y={158} playing={playing} />
+    </>
   );
 }
 
-const ART_LABEL: Record<Art, string> = {
-  photo: 'An old sepia photo of a delegation in London, one figure circled in red and labelled Tok Harun',
-  graduation: 'A graduate in a gown and mortarboard with family, holding a buzzing phone',
-  office: 'The party branch office, where Zul stands with his arms crossed',
-  flood: 'A flooded street at dusk in the rain. Mak Som holds out a shovel',
-  tape: 'A reel-to-reel tape recorder at night, next to an old framed photo of Tok Harun',
+const ART_LABEL: Record<string, string> = {
+  graduation: 'Convocation day', office: 'The branch office', home: 'Home at night', tape: 'An old tape recorder',
 };
+
+export function StoryArt({ art, color = '#e2672e', short = 'J', player, dad, rival, gg, playing = false }: {
+  art: string; color?: string; short?: string;
+  player: Look; dad: Look; rival: Look; gg: Look; playing?: boolean;
+}) {
+  return (
+    <svg viewBox="0 0 640 320" preserveAspectRatio="xMidYMid slice" className={`story-svg ${art}`} role="img" aria-label={ART_LABEL[art] ?? art}>
+      <defs>
+        <linearGradient id="sg-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
+          <stop offset="0.6" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {art === 'graduation' && <Graduation player={player} dad={dad} />}
+      {art === 'office' && <Office rival={rival} color={color} short={short} />}
+      {art === 'home' && <Home player={player} dad={dad} gg={gg} playing={playing} />}
+      {art === 'tape' && <TapeScene gg={gg} playing={playing} />}
+    </svg>
+  );
+}

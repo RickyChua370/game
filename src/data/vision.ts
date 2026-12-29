@@ -29,8 +29,10 @@ export interface VisionGoal {
   id: VisionId;
   n: number;
   title: Text;
-  /** Tok Harun's line, also in SPEECH. */
+  /** The great-grandfather's line, also in SPEECH. */
   line: Text;
+  /** Borneo recordings change the last goal's line. */
+  lineBorneo?: Text;
   measures: Measure[];
   /** Goal 5 only: the regional rule above also applies. */
   regional?: boolean;
@@ -77,6 +79,7 @@ export const VISION_GOALS: VisionGoal[] = [
   {
     id: 'union', n: 5, title: { en: 'One Malaysia, equal partners', ms: 'Satu Malaysia, rakan yang setara' },
     line: { en: 'Sabah and Sarawak are not the far side of us.', ms: 'Sabah dan Sarawak bukan pelengkap di hujung negara.' },
+    lineBorneo: { en: 'Do not let Sabah and Sarawak become the far side of us.', ms: 'Jangan biarkan Sabah dan Sarawak menjadi pelengkap di hujung negara.' },
     measures: [
       { label: 'Social cohesion', unlockLevel: 6, metric: { id: 'cohesion', best: 100, worst: 0 } },
       { label: 'Gap between regions', unlockLevel: 4 },

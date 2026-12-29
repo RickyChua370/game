@@ -5,6 +5,7 @@ import { EVENTS } from '../data/events';
 import { COMPLAINTS, L1, LEVEL1_GOALS, type GoalDef } from '../data/level1';
 import { METRICS, type MetricId } from '../data/metrics';
 import { PARTIES } from '../data/parties';
+import { homeTown, secondTown } from '../game/selectors';
 import { HQ_LEVELS } from '../data/progression';
 import { STATE_MAPS } from '../data/stateMaps';
 import { STATES } from '../data/states';
@@ -95,7 +96,7 @@ export function GoalsCard({ g, dispatch }: Props) {
         </>
       )}
       {open && g.hqLevel === 2 && (
-        <p className="goal-next">Level 2 goals arrive in the next update. Complaints keep coming, so keep {TOWN_NAMES[PARTIES[g.partyId].homeTown]} happy. Your progress is saved.</p>
+        <p className="goal-next">Level 2 goals arrive in the next update. Complaints keep coming, so keep {TOWN_NAMES[homeTown(g)]} happy. Your progress is saved.</p>
       )}
       {ready && <button className="btn green wide level-btn" onClick={() => dispatch({ type: 'levelUp' })}><Glyph name="star" size={14} stroke={2.4} /> Level up</button>}
     </aside>
@@ -103,7 +104,7 @@ export function GoalsCard({ g, dispatch }: Props) {
 }
 
 const PANEL_TITLE = { aduan: 'Aduan', build: 'Bina', inbox: 'Peti Masuk', vision: 'Wawasan 2050' } as const;
-const PANEL_SUB = { aduan: 'Complaints from residents', build: 'Build projects', inbox: 'Reports and decisions', vision: 'Vision 2050: Tok Harun\'s five hopes' } as const;
+const PANEL_SUB = { aduan: 'Complaints from residents', build: 'Build projects', inbox: 'Reports and decisions', vision: 'Vision 2050: five hopes for the country' } as const;
 
 /** The single side menu. Opened from the dock, the numbers, or by clicking a state. */
 export function Drawer({ g, dispatch }: Props) {
@@ -189,7 +190,6 @@ function Aduan({ g, dispatch }: Props) {
 const JURIS_LABEL = { state: 'State List', concurrent: 'Concurrent List', federal: 'Federal List' };
 
 function Build({ g, dispatch }: Props) {
-  const party = PARTIES[g.partyId];
   const idle = freeContractors(g);
   return (
     <>
@@ -212,7 +212,7 @@ function Build({ g, dispatch }: Props) {
       <ul className="build-list">
         {BUILDINGS.map((b) => {
           const locked = b.unlockLevel > g.hqLevel;
-          const plots = STATE_MAPS[party.homeState]?.slots[b.id]?.length ?? 0;
+          const plots = STATE_MAPS[g.stateId]?.slots[b.id]?.length ?? 0;
           const free = locked ? 0 : plots - [...g.built, ...g.constructions].filter((p) => p.buildingId === b.id).length;
           const full = !locked && freeSlot(g, b.id) < 0;
           return (
@@ -286,7 +286,6 @@ export function ReportView({ report }: { report: Report }) {
 }
 
 function Inbox({ g, dispatch }: Props) {
-  const party = PARTIES[g.partyId];
   const [openQ, setOpenQ] = useState<number | null>(g.reports[0]?.quarter ?? null);
   const decisions = g.inbox.length + (g.raidActive ? 1 : 0);
   return (
@@ -297,7 +296,7 @@ function Inbox({ g, dispatch }: Props) {
           <div className="inbox-list">
             {g.raidActive && (
               <button className="inbox-item raid" onClick={() => dispatch({ type: 'openEvent', id: 'ppk-fake-news' })}>
-                <b>PPK raid: fake news in {TOWN_NAMES[party.secondTown]}</b>
+                <b>PPK raid: fake news in {TOWN_NAMES[secondTown(g)]}</b>
                 <small>Enemy raid · respond within {formatMonths(g.raidLeft)}</small>
               </button>
             )}
@@ -354,14 +353,14 @@ function RealStats({ id }: { id: keyof typeof STATES }) {
 /** Details: every number you have unlocked, plus facts about the state. */
 function DetailsPanel({ g, dispatch, close }: Props & { close: ReactNode }) {
   const party = PARTIES[g.partyId];
-  const home = g.selected === party.homeState;
+  const home = g.selected === g.stateId;
   if (g.zoom === 'country' || !home) return <StatePanel g={g} dispatch={dispatch} close={close} />;
   const metrics = METRICS.filter((m) => m.unlockLevel <= g.hqLevel);
   const next = METRICS.find((m) => m.unlockLevel > g.hqLevel);
   return (
     <aside className="drawer glass" aria-label="Details">
       <div className="dr-head">
-        <div><b>Butiran</b><small>Details for {STATES[party.homeState].name}</small></div>
+        <div><b>Butiran</b><small>Details for {STATES[g.stateId].name}</small></div>
         {close}
       </div>
       <div className="dr-body">
@@ -393,7 +392,7 @@ function DetailsPanel({ g, dispatch, close }: Props & { close: ReactNode }) {
             ); })()}
           </dl>
         )}
-        <RealStats id={party.homeState} />
+        <RealStats id={g.stateId} />
       </div>
     </aside>
   );
@@ -405,12 +404,12 @@ function StatePanel({ g, dispatch, close }: Props & { close: ReactNode }) {
   const st = stateStatus(g, g.selected);
   const seats = seatSplit(g, g.selected);
   const party = PARTIES[g.partyId];
-  const isHome = g.selected === party.homeState;
+  const isHome = g.selected === g.stateId;
   const header =
     st.kind === 'governing' ? { tag: g.mode === 'campaign' && g.hqLevel < 3 ? 'Your home state' : 'You govern', color: party.color }
-      : st.kind === 'linked' ? { tag: `Your base · unlocks at Level ${st.unlockLevel}`, color: party.colorDark }
-        : st.kind === 'rival' ? { tag: `Governed by ${PARTIES[st.holder].name}`, color: PARTIES[st.holder].colorDark }
-          : { tag: 'Federal Territory', color: '#7a6d52' };
+      : st.kind === 'rival' ? { tag: `Held by ${PARTIES[st.holder].name}`, color: PARTIES[st.holder].colorDark }
+        : st.kind === 'federal-territory' ? { tag: 'Federal Territory', color: '#7a6d52' }
+          : { tag: 'No party holds it yet', color: '#7a6d52' };
 
   return (
     <aside className="drawer glass" aria-label={info.name}>
@@ -436,15 +435,10 @@ function StatePanel({ g, dispatch, close }: Props & { close: ReactNode }) {
         ) : null}
         <p className="note">{info.revenueNote}</p>
 
-        {st.kind === 'governing' && !isHome && (
-          <div className="callout">You govern {info.name}. A detailed 3D map for this state comes in a later prototype.</div>
-        )}
-        {st.kind === 'linked' && (
-          <div className="callout"><b>Party stronghold.</b> You hold many seats here but don't run the state yet. Reach Level {st.unlockLevel} to take over the state government.</div>
-        )}
+
         {st.kind === 'rival' && (
           <div className="callout">
-            <b>Rival state.</b> Two ways in:
+            <b>{st.holder === g.rivalPartyId ? 'The rival\'s party holds this state.' : 'Another party holds this state.'}</b> Two ways in:
             <ul>
               <li><Glyph name="lock" size={10} /> <b>Coalition talks</b> (Level 4): share power with {PARTIES[st.holder].short}.</li>
               <li><Glyph name="lock" size={10} /> <b>Contest seats</b> (Level 6): win the state on your own.</li>
