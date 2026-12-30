@@ -12,23 +12,24 @@ A single-player game about building a Malaysian government, for players aged 15 
 
 ## The story
 
-In 1956 your great-grandfather, Tok Harun, was a young aide in the Merdeka delegation to London. On 16 September 1963 he recorded a speech he never gave. It is 2027, you have just graduated, and the branch chief has died. Mak Som, the branch elder, hands you a shovel.
+It is 2027 and you have just graduated. Your father wants you to lead the party branch in your home town. On the night of 16 September 1963 your great-grandfather, who sat in the talks that formed Malaysia, recorded a speech he never gave.
 
-- **New game:** type your name, pick a party, and choose English or Bahasa Malaysia for the story.
-- **Opening:** four short cards (London 1956, convocation, Zul's welcome, a flash flood). Each has a "Did you know?" where a real date comes up.
-- **Tutorial:** Mak Som walks you through the three starting complaints: clear the drain with a gotong-royong, send a contractor to the pothole, then open Aduan and listen.
-- **The tape:** Mak Som plays Tok Harun's speech. His five hopes become your **Vision 2050** goals.
-- Every card can be skipped, and the tape can be replayed from **Wawasan**. The whole opening takes about 90 seconds.
-- During play, Mak Som and Aina add at most two short lines at key moments. When things go badly, Mak Som tells a piece of Tok Harun's own story.
+- **New game:** type your name, pick your gender and community, choose your father's party (you can rename it) and your home state. The story can be read in English or Bahasa Malaysia.
+- **Community** changes the great-grandfather's name and how characters look, never the difficulty: Tok Harun (Malay), Soon Huat (Chinese), Siva (Indian), Renggi (Iban) or Jaimin (Kadazan-Dusun). Your father is "Father" in English and "Ayah" in BM.
+- **Opening:** three short scenes. At convocation, Father asks you to lead the branch. At the branch office you meet your rival from the student council election and **name him**. He joins another party. At home, Father brings out the tape. A "Did you know?" covers the Cobbold Commission and 16 September 1963.
+- **The tape:** your great-grandfather's speech. His five hopes become your **Vision 2050** goals.
+- **Tutorial:** Father walks you through the three starting complaints: clear the drain with a gotong-royong, send a contractor to the pothole, then open Aduan and listen.
+- Every scene can be skipped, and the tape can be replayed from **Wawasan**.
+- During play, Father adds at most two short lines at key moments. When things go badly, he tells a story about a time your great-grandfather failed too.
 - **Wawasan** shows the five goals. Each scores 0 to 100 and is fulfilled at 80 or more for 4 quarters. Most measures need numbers that arrive in later levels, so at Level 1 all five are locked.
-- Tok Harun and every character are fictional (☰ → **Credits**). Real leaders get no invented words or actions. The BM text still needs checking by a fluent speaker.
+- Every character and party is fictional (☰ → **Credits**). Real leaders get no invented words or actions. Names and the BM text still need checking with each community and a fluent speaker.
 
 | | |
 |---|---|
-| ![London 1956](docs/screenshots/02-story-photo.png) | ![Flash flood](docs/screenshots/05-story-flood.png) |
-| ![Tutorial step 1](docs/screenshots/06-tutorial-drain.png) | ![The tape](docs/screenshots/11-tape-speech.png) |
-| ![Five hopes](docs/screenshots/13-tape-vision.png) | ![Wawasan panel](docs/screenshots/16-vision.png) |
-| ![Phone: BM story](docs/screenshots/27-phone-story-bm.png) | ![Phone: BM tutorial](docs/screenshots/29-phone-tutorial-bm.png) |
+| ![Naming the rival](docs/screenshots/story-rival.png) | ![Home, that night](docs/screenshots/story-home.png) |
+| ![The tape](docs/screenshots/tape-speech.png) | ![Five hopes](docs/screenshots/tape-vision.png) |
+| ![Tutorial step 1](docs/screenshots/tutorial-drain.png) | ![Wawasan panel](docs/screenshots/vision.png) |
+| ![Phone: BM story](docs/screenshots/phone-home-bm.png) | ![Phone: BM tutorial](docs/screenshots/phone-tutorial-bm.png) |
 
 ## How it plays (Milestone 1)
 

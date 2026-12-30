@@ -169,7 +169,8 @@ export interface GameState {
   partyName: string;
   /** The state the branch is in. */
   stateId: StateId;
-  rivalGender: Gender;
+  /** The name the player gave the rival, or '' for the suggested name. The rival is always a man. */
+  rivalName: string;
   /** The party the rival joined: one of the other four, and the main opposition in the home state. */
   rivalPartyId: PartyId;
   /** The four computer-run parties, one in each of the other playable states. */

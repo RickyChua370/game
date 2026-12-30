@@ -20,10 +20,7 @@ export function lookFor(g: GameState, who: Speaker | 'gg' | 'player'): Look {
   const c = COMMUNITIES[g.community];
   if (who === 'gg') return { skin: c.skin, hair: '#cfc8bd', head: g.community === 'malay' ? 'songkok' : 'short', gender: 'm', old: true };
   if (who === 'dad') return { skin: c.skin, hair: '#8a8378', head: g.community === 'malay' ? 'songkok' : 'short', gender: 'm', old: true };
-  if (who === 'rival') {
-    const gender = g.rivalGender;
-    return { skin: c.skin, hair: c.hair, head: headOf(g.community, gender), gender, doubt: true };
-  }
+  if (who === 'rival') return { skin: c.skin, hair: c.hair, head: headOf(g.community, 'm'), gender: 'm', doubt: true };
   return { skin: c.skin, hair: c.hair, head: headOf(g.community, g.gender), gender: g.gender };
 }
 

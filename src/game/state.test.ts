@@ -7,7 +7,7 @@ import { levelReady, methodBlocked } from './level1';
 import { parseSave, serialize, SAVE_VERSION } from './save';
 import { OPENING, SPEECH, TUTORIAL } from '../data/story';
 import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
-import { storyText, TAPE_PAGES } from './story';
+import { characters, storyText, TAPE_PAGES } from './story';
 import { goalStatus, regionsFair, updateVision } from './vision';
 import { advanceTime, newCampaign, newPrototype, reducer, type Action } from './state';
 
@@ -257,7 +257,7 @@ describe('save', () => {
     delete old.state.community;
     delete old.state.partyName;
     delete old.state.stateId;
-    delete old.state.rivalGender;
+    old.state.rivalGender = 'f';
     delete old.state.rivalPartyId;
     delete old.state.stateHolders;
     delete old.state.story;
@@ -275,6 +275,8 @@ describe('save', () => {
     expect(r.state.community).toBe('malay');
     expect(r.state.partyName).toBe('Parti Jambatan');
     expect(r.state.stateId).toBe('selangor');
+    expect(r.state.rivalName).toBe('');
+    expect(characters(r.state).rival.name).toBe('Danial');
     const later = quarters(reducer(r.state, { type: 'togglePause' }), 3);
     expect(later.clock.quarter).toBe(4);
     expect(Number.isFinite(later.metrics.happiness)).toBe(true);
@@ -327,7 +329,7 @@ describe('story', () => {
     expect(run(fresh(), { type: 'storySkip' }, { type: 'storySkip' }).story.phase).toBe('tutorial');
   });
 
-  it('the rival gets a gender and a party that is never the player\'s', () => {
+  it('the rival gets a party that is never the player\'s', () => {
     for (const seed of [1, 2, 3, 42]) {
       const s = newCampaign(CHAR, T, seed);
       expect(s.rivalPartyId).not.toBe(s.partyId);
@@ -344,7 +346,8 @@ describe('story', () => {
   it('the tutorial asks for gotong-royong, then a contractor, then listening', () => {
     let s = run(fresh(), { type: 'storySkip' }, { type: 'storySkip' });
     const drain = s.complaints.find((c) => c.kind === 'drain')!;
-    expect(methodBlocked(s, drain, 'contractor')).toMatch(/Ayah/);
+    expect(methodBlocked(s, drain, 'contractor')).toMatch(/^Father wants you/);
+    expect(methodBlocked({ ...s, lang: 'ms' }, drain, 'contractor')).toMatch(/^Ayah mahu kamu/);
     expect(run(s, { type: 'openComplaint', id: byKind(s, 'pothole') }).openComplaint).toBeNull();
     s = run(s, { type: 'openComplaint', id: drain.id }, { type: 'fix', id: drain.id, method: 'gotong' });
     expect(s.story.step).toBe(1);
@@ -391,11 +394,37 @@ describe('story', () => {
     expect(again.coach).toBeNull();
   });
 
-  it('Borneo great-grandfathers change the last line of the speech', () => {
+  it('the father is Father in English and Ayah in BM, for every community', () => {
+    for (const community of ['malay', 'chinese', 'indian', 'iban', 'kadazan'] as const) {
+      const s = fresh({ community });
+      expect(characters(s).dad.name).toBe('Father');
+      expect(characters({ ...s, lang: 'ms' }).dad.name).toBe('Ayah');
+    }
+    expect(characters(fresh({ community: 'chinese' })).gg.name).toBe('Soon Huat');
+    expect(characters(fresh({ community: 'indian' })).gg.name).toBe('Siva');
+    expect(characters(fresh({ community: 'iban' })).gg.name).toBe('Renggi');
+  });
+
+  it('the player names the rival when he first appears', () => {
+    let s = fresh({ community: 'chinese' });
+    expect(s.rivalName).toBe('');
+    expect(characters(s).rival.name).toBe('Jun Wei');
+    expect(OPENING.findIndex((sc) => sc.nameRival)).toBe(1);
+    s = run(s, { type: 'setRivalName', name: '  Kenny   Lim' });
+    expect(characters(s).rival.name).toBe('Kenny Lim');
+    expect(storyText(s, OPENING[1].news!)).toMatch(/^Kenny Lim has joined .* says he will/);
+    expect(characters(run(s, { type: 'setRivalName', name: '   ' })).rival.name).toBe('Jun Wei');
+    expect(run(s, { type: 'setRivalName', name: 'x'.repeat(40) }).rivalName.length).toBe(20);
+  });
+
+  it('every great-grandfather took part in the Malaysia talks', () => {
+    const home = OPENING.find((sc) => sc.id === 'home')!;
+    for (const community of ['malay', 'indian', 'kadazan'] as const) {
+      expect(storyText(fresh({ community }), home.historyText!)).toMatch(/talks that formed Malaysia in 1962 and 1963/);
+      expect(storyText(fresh({ community }), home.dyk!)).toMatch(/Cobbold Commission/);
+    }
     const union = SPEECH[2].find((l) => l.goal === 'union')!;
-    expect(union.borneo).toBeDefined();
-    expect(storyText(fresh({ community: 'iban' }), union.borneo!)).toMatch(/Do not let Sabah and Sarawak/);
-    expect(storyText(fresh(), union.text)).toMatch(/not the far side of us/);
+    expect(storyText(fresh(), union.text)).toMatch(/Do not let Sabah and Sarawak/);
   });
 
   it('BM text exists for every opening scene and choice', () => {

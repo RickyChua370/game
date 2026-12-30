@@ -5,8 +5,8 @@ import {
   COUGH, CREDITS, OPENING, SPEECH, TAPE, TAPE_FRAGMENTS, UI_TEXT,
   type Lang, type Scene, type Speaker, type Text,
 } from '../data/story';
-import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
-import { characters, history, isSpeechPage, storyText, TAPE_PAGES, tutorialStep } from '../game/story';
+import { VISION, VISION_GOALS } from '../data/vision';
+import { characters, defaultRivalName, isSpeechPage, storyText, TAPE_PAGES, tutorialStep } from '../game/story';
 import { goalStatus } from '../game/vision';
 import type { Action, GameState } from '../game/state';
 import { Glyph } from '../render/Glyph';
@@ -75,13 +75,19 @@ function Frame({ g, dispatch, art, playing, compact, kicker, children }: Props &
 function OpeningScene({ g, dispatch }: Props) {
   const sc = OPENING[g.story.page];
   if (!sc) return null;
-  const hist = history(g);
   const chosen = g.story.choices[sc.id];
   const reply = sc.choices && chosen !== undefined ? sc.choices.options[chosen].reply : undefined;
   return (
     <Frame g={g} dispatch={dispatch} art={sc.art} kicker={sc.kicker}>
       <p className="story-text">{storyText(g, sc.text)}</p>
-      {sc.historyText && <p className="story-text">{storyText(g, sc.historyText[hist])}</p>}
+      {sc.historyText && <p className="story-text">{storyText(g, sc.historyText)}</p>}
+      {sc.nameRival && chosen === undefined && (
+        <label className="name-field rival-name">
+          <span>{UI_TEXT.rivalName[g.lang]}</span>
+          <input value={g.rivalName} placeholder={defaultRivalName(g)} maxLength={20} autoComplete="off"
+            onChange={(e) => dispatch({ type: 'setRivalName', name: e.target.value })} />
+        </label>
+      )}
       {sc.say && <Say g={g} who={sc.say.who} text={sc.say.text} />}
       {sc.choices && chosen === undefined && (
         <div className="story-choices">
@@ -96,17 +102,12 @@ function OpeningScene({ g, dispatch }: Props) {
       {sc.choices && chosen !== undefined && sc.news && (
         <div className="news-strip"><b>{UI_TEXT.berita[g.lang]}</b> {storyText(g, sc.news)}</div>
       )}
-      {sc.dyk && <Dyk g={g} text={sc.dyk[hist]} />}
+      {sc.dyk && <Dyk g={g} text={sc.dyk} />}
       {(!sc.choices || chosen !== undefined) && (
         <Actions g={g} dispatch={dispatch} page={g.story.page} pages={OPENING.length} next={sc.next} />
       )}
     </Frame>
   );
-}
-
-/** The goal line on the tape: the Borneo recordings change the last one. */
-export function goalLine(g: GameState, v: VisionGoal): Text {
-  return v.lineBorneo && history(g) === 'borneo' ? v.lineBorneo : v.line;
 }
 
 function TapeScene({ g, dispatch }: Props) {
@@ -117,13 +118,12 @@ function TapeScene({ g, dispatch }: Props) {
   const actions = <Actions g={g} dispatch={dispatch} page={page} pages={TAPE_PAGES} next={page === TAPE_PAGES - 1 ? (replay ? UI_TEXT.close : UI_TEXT.begin) : undefined} />;
 
   if (isSpeechPage(page)) {
-    const borneo = history(g) === 'borneo';
     return (
       <Frame g={g} dispatch={dispatch} art="tape" playing kicker={label}>
         <blockquote className="speech">
           {SPEECH[page].map((line, i) => (
             <span key={i} className={line.goal ? (g.visionDone.includes(line.goal) ? 'hope lit' : 'hope') : ''}>
-              {storyText(g, line.borneo && borneo ? line.borneo : line.text)}{' '}
+              {storyText(g, line.text)}{' '}
             </span>
           ))}
         </blockquote>
@@ -138,7 +138,7 @@ function TapeScene({ g, dispatch }: Props) {
       <ol className="hopes">
         {VISION_GOALS.map((v) => (
           <li key={v.id} className={g.visionDone.includes(v.id) ? 'lit' : ''}>
-            <b>{v.n}</b><span><strong>{v.title[g.lang]}</strong><q>{goalLine(g, v)[g.lang]}</q></span>
+            <b>{v.n}</b><span><strong>{v.title[g.lang]}</strong><q>{v.line[g.lang]}</q></span>
           </li>
         ))}
       </ol>
@@ -180,7 +180,8 @@ export function CoachBubble({ g, dispatch }: Props) {
     <aside className="coach glass" aria-live="polite" aria-label={chars[c.who].name}>
       <Portrait look={lookFor(g, c.who)} size={44} />
       <div className="coach-text">
-        <small>{chars[c.who].name} · {chars[c.who].role[g.lang]}</small>
+        {/* "Father · Your father" says the same thing twice, so the father shows his name only. */}
+        <small>{c.who === 'dad' ? chars.dad.name : `${chars[c.who].name} · ${chars[c.who].role[g.lang]}`}</small>
         {c.lines.slice(0, 2).map((l, i) => <p key={i} className={i === 0 ? 'line' : 'how'}>{storyText(g, l)}</p>)}
       </div>
       <button className="dr-close" onClick={() => dispatch({ type: 'dismissCoach' })} aria-label="Dismiss"><Glyph name="close" size={13} stroke={2.4} /></button>
@@ -214,7 +215,7 @@ export function VisionPanel({ g, dispatch }: Props) {
                 <b className="v-n">{v.n}</b>
                 <div>
                   <strong>{v.title.en}</strong>
-                  <q>{goalLine(g, v)[g.lang]}</q>
+                  <q>{v.line[g.lang]}</q>
                 </div>
                 <span className="v-score">{done ? <Glyph name="star" size={16} stroke={2.2} /> : st.score === null ? <Glyph name="lock" size={14} stroke={2.2} /> : st.score}</span>
               </div>

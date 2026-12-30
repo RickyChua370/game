@@ -36,7 +36,7 @@ export interface NewCharacter {
   lang: Lang;
 }
 
-/** Rival's gender, the rival's new party, and which computer party holds which other state. All from the seed. */
+/** The rival's new party, and which computer party holds which other state. All from the seed. */
 function drawRival(seed: number, partyId: PartyId, stateId: HomeStateId) {
   const r1 = nextRandom(seed);
   const r2 = nextRandom(r1.seed);
@@ -54,7 +54,7 @@ function drawRival(seed: number, partyId: PartyId, stateId: HomeStateId) {
   }
   const stateHolders: Partial<Record<StateId, PartyId>> = {};
   HOME_STATE_LIST.filter((id) => id !== stateId).forEach((id, i) => { stateHolders[id] = order[i]; });
-  return { rivalGender: (r2.value < 0.5 ? 'm' : 'f') as Gender, rivalPartyId, stateHolders };
+  return { rivalPartyId, stateHolders };
 }
 
 function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', lang: Lang = 'en', stateId: HomeStateId = 'selangor') {
@@ -66,7 +66,7 @@ function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', 
     community: 'malay' as Community,
     partyName: PARTIES[partyId].name,
     stateId,
-    rivalGender: 'm' as Gender,
+    rivalName: '',
     rivalPartyId: PARTY_LIST.find((p) => p.id !== partyId)!.id,
     stateHolders: {},
     coach: null,
@@ -207,6 +207,7 @@ export type Action =
   | { type: 'newGame'; character: NewCharacter; seed: number }
   | { type: 'storyChoose'; index: number }
   | { type: 'setLang'; lang: Lang }
+  | { type: 'setRivalName'; name: string }
   | { type: 'storyNext' }
   | { type: 'storySkip' }
   | { type: 'playTape' }
@@ -401,6 +402,9 @@ function inner(s: GameState, a: Action): GameState {
       return { ...s, intro: null, story: { ...s.story, phase: 'done', replay: false }, clock: { ...s.clock, paused: false } };
     case 'setLang':
       return { ...s, lang: a.lang };
+    case 'setRivalName':
+      // Kept as typed so spaces survive while typing; trimmed by rivalName() and on save load.
+      return { ...s, rivalName: a.name.replace(/\s+/g, ' ').trimStart().slice(0, 20) };
     case 'storyNext':
       return storyNext(s);
     case 'storySkip':
