@@ -59,7 +59,7 @@ export function parseSave(json: string | null, tickSeconds: number): LoadResult 
       partyId: st.partyId in PARTIES ? st.partyId : OLD_PARTIES[st.partyId as string] ?? 'jambatan',
       partyName: st.partyName ?? (PARTIES[(st.partyId in PARTIES ? st.partyId : OLD_PARTIES[st.partyId as string] ?? 'jambatan') as PartyId].name),
       stateId: st.stateId ?? OLD_HOME[st.partyId as string] ?? 'selangor',
-      rivalGender: st.rivalGender === 'f' ? 'f' : 'm',
+      rivalName: typeof st.rivalName === 'string' ? st.rivalName.replace(/\s+/g, ' ').trim().slice(0, 20) : '',
       rivalPartyId: st.rivalPartyId ?? 'tunas',
       stateHolders: st.stateHolders ?? {},
     };

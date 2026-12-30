@@ -21,18 +21,21 @@ export const newStory = (phase: Story['phase']): Story => ({
 export const TAPE_PAGES = SPEECH.length + 1;
 export const isSpeechPage = (page: number) => page < SPEECH.length;
 
-/** The great-grandfather's history: London 1956, or the 1962-63 Malaysia talks. */
-export const history = (s: GameState) => COMMUNITIES[s.community].history;
+/** The father is "Father" in English and "Ayah" in Bahasa Malaysia, whatever the community. */
+export const DAD: Text = { en: 'Father', ms: 'Ayah' };
 
-/** The rival's display name. */
-export const rivalName = (s: GameState) => COMMUNITIES[s.community].rival[s.rivalGender];
+/** The rival's suggested name, before the player names him. */
+export const defaultRivalName = (s: Pick<GameState, 'community'>) => COMMUNITIES[s.community].rival;
+
+/** The rival's display name: the name the player gave him, or the suggestion. */
+export const rivalName = (s: GameState) => s.rivalName.trim() || defaultRivalName(s);
 
 /** Display names and roles, by community. */
 export function characters(s: GameState): Record<Speaker | 'gg', { name: string; role: Text }> {
   const c = COMMUNITIES[s.community];
   return {
     gg: { name: c.gg, role: { en: 'Your great-grandfather', ms: 'Moyang kamu' } },
-    dad: { name: c.dad, role: { en: 'Your father', ms: 'Bapa kamu' } },
+    dad: { name: DAD[s.lang], role: { en: 'Your father', ms: 'Bapa kamu' } },
     rival: { name: rivalName(s), role: { en: 'Your rival', ms: 'Lawan kamu' } },
   };
 }
@@ -48,7 +51,7 @@ export function storyText(s: GameState, t: Text): string {
     party: s.partyName,
     town: homeTownName(s),
     place: drain?.place ?? 'Taman Bunga Raya',
-    dad: c.dad,
+    dad: DAD[s.lang],
     gg: c.gg,
     rival: rivalName(s),
     rparty: PARTIES[s.rivalPartyId].name,

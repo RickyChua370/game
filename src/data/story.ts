@@ -1,7 +1,7 @@
 // The opening story, tutorial and the tape. All characters are fictional.
 // Every line has English and Bahasa Malaysia. The BM text still needs a check by a fluent speaker.
 // Placeholders: {name} player, {party} party name, {town} home town, {place} street of the flooded drain,
-// {dad} the father's family term, {gg} the great-grandfather, {rival} the rival, {rparty} the rival's party.
+// {dad} the father ("Father" in English, "Ayah" in BM), {gg} the great-grandfather, {rival} the rival, {rparty} the rival's party.
 
 export type Lang = 'en' | 'ms';
 export type Text = Record<Lang, string>;
@@ -22,13 +22,15 @@ export interface Scene {
   text: Text;
   /** A character speaking in a bubble. */
   say?: { who: Speaker; text: Text };
-  /** An extra line that depends on the great-grandfather's history. */
-  historyText?: Record<'london' | 'borneo', Text>;
+  /** An extra line about the great-grandfather. */
+  historyText?: Text;
+  /** Ask the player to name the rival in this scene. */
+  nameRival?: boolean;
   /** The player must pick one before moving on. The choice is remembered. */
   choices?: { who: Speaker; options: StoryChoice[] };
   /** A Berita alert shown after the choice. */
   news?: Text;
-  dyk?: Record<'london' | 'borneo', Text>;
+  dyk?: Text;
   next?: Text;
 }
 
@@ -78,6 +80,7 @@ export const OPENING: Scene[] = [
         ms: 'Dulu kamu kalahkan aku dengan undi. Yang ni ayah kamu bagi saja.',
       },
     },
+    nameRival: true,
     choices: {
       who: 'rival',
       options: [
@@ -92,8 +95,8 @@ export const OPENING: Scene[] = [
       ],
     },
     news: {
-      en: '{rival} has joined {rparty}, and says they will take {town} from you the proper way.',
-      ms: '{rival} telah menyertai {rparty}, dan berkata mereka akan ambil {town} daripada kamu dengan cara yang betul.',
+      en: '{rival} has joined {rparty}, and says he will take {town} from you the proper way.',
+      ms: '{rival} telah menyertai {rparty}, dan berkata dia akan ambil {town} daripada kamu dengan cara yang betul.',
     },
   },
   {
@@ -105,14 +108,8 @@ export const OPENING: Scene[] = [
       ms: '{dad} mengeluarkan perakam pita lama, dan satu gambar yang kamu lihat sepanjang hidup kamu.',
     },
     historyText: {
-      london: {
-        en: 'Your great-grandfather, {gg}, was a young aide at the London talks in 1956.',
-        ms: 'Moyang kamu, {gg}, ialah pembantu muda dalam rundingan London pada 1956.',
-      },
-      borneo: {
-        en: 'Your great-grandfather, {gg}, sat in the talks that formed Malaysia in 1962 and 1963.',
-        ms: 'Moyang kamu, {gg}, terlibat dalam rundingan pembentukan Malaysia pada 1962 dan 1963.',
-      },
+      en: 'Your great-grandfather, {gg}, sat in the talks that formed Malaysia in 1962 and 1963.',
+      ms: 'Moyang kamu, {gg}, terlibat dalam rundingan pembentukan Malaysia pada 1962 dan 1963.',
     },
     say: {
       who: 'dad',
@@ -122,14 +119,8 @@ export const OPENING: Scene[] = [
       },
     },
     dyk: {
-      london: {
-        en: 'The London Agreement, signed on 8 February 1956, set a date: Malaya would be independent by 31 August 1957 if possible. Merdeka was declared on that day.',
-        ms: 'Perjanjian London yang ditandatangani pada 8 Februari 1956 menetapkan tarikh: Tanah Melayu akan merdeka menjelang 31 Ogos 1957 jika boleh. Kemerdekaan diisytiharkan pada hari itu.',
-      },
-      borneo: {
-        en: 'In 1962 the Cobbold Commission asked the people of Sabah and Sarawak about joining Malaysia. An Inter-Governmental Committee then worked out the terms, and Malaysia was formed on 16 September 1963.',
-        ms: 'Pada 1962, Suruhanjaya Cobbold mendapatkan pandangan rakyat Sabah dan Sarawak tentang penyertaan Malaysia. Jawatankuasa Antara Kerajaan kemudian menyelaraskan termanya, dan Malaysia dibentuk pada 16 September 1963.',
-      },
+      en: 'In 1962 the Cobbold Commission asked the people of Sabah and Sarawak about joining Malaysia. An Inter-Governmental Committee then worked out the terms, and Malaysia was formed on 16 September 1963.',
+      ms: 'Pada 1962, Suruhanjaya Cobbold mendapatkan pandangan rakyat Sabah dan Sarawak tentang penyertaan Malaysia. Jawatankuasa Antara Kerajaan kemudian menyelaraskan termanya, dan Malaysia dibentuk pada 16 September 1963.',
     },
     next: { en: 'Play the tape', ms: 'Pasang pita' },
   },
@@ -180,9 +171,9 @@ export type VisionId = 'family' | 'home' | 'future' | 'trust' | 'union';
 
 /**
  * The speech, recorded on the night of 16 September 1963. Lines tied to a goal light up when
- * it is fulfilled. The Borneo recordings change the last goal line.
+ * it is fulfilled.
  */
-export const SPEECH: { text: Text; goal?: VisionId; borneo?: Text }[][] = [
+export const SPEECH: { text: Text; goal?: VisionId }[][] = [
   [{ text: { en: 'Today we became Malaysia. The drums have stopped, and I am thinking about tomorrow.', ms: 'Hari ini kita menjadi Malaysia. Paluan gendang sudah berhenti, dan saya memikirkan hari esok.' } }],
   [{ text: { en: 'A nation is not finished when its flag goes up. It is finished slowly, by people who may never be thanked.', ms: 'Sebuah negara tidak siap apabila benderanya dinaikkan. Ia disiapkan perlahan-lahan, oleh orang yang mungkin tidak pernah menerima ucapan terima kasih.' } }],
   [
@@ -190,11 +181,7 @@ export const SPEECH: { text: Text; goal?: VisionId; borneo?: Text }[][] = [
     { goal: 'home', text: { en: 'When the rain comes, let our people sleep.', ms: 'Apabila hujan turun, biarlah rakyat kita tidur lena.' } },
     { goal: 'future', text: { en: 'Our children should not have to leave to rise.', ms: 'Anak-anak kita tidak perlu merantau untuk berjaya.' } },
     { goal: 'trust', text: { en: 'No one should have to pay a bribe to be served.', ms: 'Tiada sesiapa patut membayar rasuah untuk mendapat layanan.' } },
-    {
-      goal: 'union',
-      text: { en: 'And remember: Sabah and Sarawak are not the far side of us.', ms: 'Dan ingatlah: Sabah dan Sarawak bukan pelengkap di hujung negara.' },
-      borneo: { en: 'Do not let Sabah and Sarawak become the far side of us.', ms: 'Jangan biarkan Sabah dan Sarawak menjadi pelengkap di hujung negara.' },
-    },
+    { goal: 'union', text: { en: 'Do not let Sabah and Sarawak become the far side of us.', ms: 'Jangan biarkan Sabah dan Sarawak menjadi pelengkap di hujung negara.' } },
   ],
   [{ text: { en: 'I may not see that morning. You, listening, whoever you are: will you?', ms: 'Saya mungkin tidak sempat melihat pagi itu. Kamu yang sedang mendengar, siapa pun kamu: adakah kamu akan melihatnya?' } }],
 ];
@@ -299,6 +286,7 @@ export const UI_TEXT = {
   next: { en: 'Next', ms: 'Seterusnya' },
   skip: { en: 'Skip', ms: 'Langkau' },
   skipTutorial: { en: 'Skip tutorial', ms: 'Langkau tutorial' },
+  rivalName: { en: 'His name', ms: 'Namanya' },
   begin: { en: 'Begin', ms: 'Mula' },
   close: { en: 'Close', ms: 'Tutup' },
   step: { en: 'Step {n} of 3', ms: 'Langkah {n} daripada 3' },
@@ -307,7 +295,7 @@ export const UI_TEXT = {
 } satisfies Record<string, Text>;
 
 export const CREDITS = [
-  'Tok Harun, Tai Gong Chong Wen, Kollu Thatha Selvam, Renggi and Jaimin are fictional great-grandfathers. Their speeches and tapes were written for this game. The fathers, the rivals and every other character are fictional. Names and family terms are placeholders until checked with each community.',
+  'Tok Harun, Soon Huat, Siva, Renggi and Jaimin are fictional great-grandfathers. Their speeches and tapes were written for this game. The fathers, the rivals and every other character are fictional. Names are placeholders until checked with each community.',
   'Real leaders and events appear only as historical background. The game gives them no invented words or actions.',
   'All parties are fictional. PPK is fully fictional and tied to no community.',
 ];

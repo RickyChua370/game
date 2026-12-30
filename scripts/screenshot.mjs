@@ -79,6 +79,8 @@ const choose = (page, n) => page.locator('.story-choices .choice').nth(n).click(
   await shot(page, '04-story-why-me');
   await next(page);
   await shot(page, '05-story-rival', 600);
+  await page.locator('.rival-name input').fill('Hafiz');
+  await shot(page, '05b-story-rival-named', 300);
   await choose(page, 0);
   await shot(page, '06-story-news', 500);
   await next(page);

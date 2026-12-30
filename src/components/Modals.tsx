@@ -329,7 +329,7 @@ export function Intro({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action
                       ))}
                     </div>
                   )}
-                  <small className="hint">Community changes names, looks and family history. It never changes difficulty.</small>
+                  <small className="hint">Community changes names and looks. It never changes difficulty.</small>
                 </div>
                 <div className="wiz-preview" aria-hidden>
                   {preview ? <Portrait look={preview} size={72} /> : <span className="wiz-empty" />}
