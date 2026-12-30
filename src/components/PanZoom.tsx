@@ -24,11 +24,17 @@ export function PanZoom({ children, resetKey, focus }: { children: ReactNode; re
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [k, setK] = useState(1);
   const [z, setZ] = useState(1);
+  const settle = useRef<number | undefined>(undefined);
 
   const apply = () => {
     const v = view.current;
     const el = stage.current;
     if (!el) return;
+    // will-change keeps panning smooth, but the browser then draws the map once and stretches
+    // that bitmap when zooming, which blurs it. Keep it only while moving, then let the map redraw sharp.
+    el.style.willChange = 'transform';
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => { el.style.willChange = 'auto'; }, 200);
     el.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
     const vb = el.querySelector('svg')?.viewBox.baseVal;
     const r = el.parentElement!.getBoundingClientRect();
@@ -71,7 +77,7 @@ export function PanZoom({ children, resetKey, focus }: { children: ReactNode; re
   useEffect(() => {
     const ro = new ResizeObserver(() => apply());
     ro.observe(stage.current!.parentElement!);
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); window.clearTimeout(settle.current); };
   }, []);
 
   useEffect(() => {
