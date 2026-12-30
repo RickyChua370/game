@@ -45,7 +45,7 @@ After the tutorial you play as the party's branch leader in its home town. Level
 - **Autosave** to this browser every 2 seconds. A saved game resumes paused. Start over from the ☰ menu.
 - Underlined words show the official term when tapped. **Butiran** shows your numbers and real state figures with source and year (DOSM 2024, Auditor-General's Report 2/2024).
 
-The old Level 3 screen (buildings, policies, PPK raids, overlays) is still playable from ☰ → **Level 3 prototype**. It is not saved and will be replaced in Milestone 3.
+The old Level 3 screen (buildings, policies, PMB raids, overlays) is still playable from ☰ → **Level 3 prototype**. It is not saved and will be replaced in Milestone 3.
 
 The screen fits without scrolling on a 390 px phone and a 1366×640 laptop. The main screen never shows more than 5 numbers.
 
@@ -93,6 +93,6 @@ npm run build:states # regenerates src/data/states/*.json (needs Python with num
 - State boundaries: [geoBoundaries](https://www.geoboundaries.org/) MYS ADM1, from OpenStreetMap contributors, ODbL 1.0. Attribution is shown on the map.
 - Districts: geoBoundaries MYS ADM2 (CC BY 3.0). Highways, rail and rivers: OpenStreetMap contributors (ODbL). Terrain: AWS Terrain Tiles (SRTM and other open sources).
 - Fonts: the game uses Outfit and Caveat (handwriting on the old photo). The mockups also use Inter, JetBrains Mono, Fraunces, Playfair Display, Source Serif 4 and Plus Jakarta Sans. All are SIL Open Font License and bundled locally.
-- All parties are fictional parodies. The enemy faction (PPK) is fully fictional. Every party starts with the same corruption score.
+- All parties are fictional parodies. The enemy faction (PMB) is fully fictional. Every party starts with the same corruption score.
 - Jurisdiction labels follow the Federal Constitution, Ninth Schedule. Water supply became a Concurrent List item (9D) in 2005, and the Water Services Industry Act 2006 covers Peninsular Malaysia, Putrajaya and Labuan, not Sabah or Sarawak. Housing and drainage are Concurrent. Local government is a State matter.
 - Real figures: Sabah poverty 17.7% and Kelantan poverty 11.5% (DOSM 2024), median monthly household income Selangor RM 10,726 and Johor RM 7,712 (DOSM 2024), Kelantan treated water coverage 73.9% (Auditor-General's Report 2/2024).

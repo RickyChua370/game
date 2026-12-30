@@ -319,7 +319,7 @@ export function StateDiorama({ g, m, dispatch }: { g: GameState; m: StateMap; di
   );
 }
 
-/** The old Level 3 screen: buildings, PPK fog, events and revenue. Replaced in Milestone 3. */
+/** The old Level 3 screen: buildings, PMB fog, events and revenue. Replaced in Milestone 3. */
 function PrototypeLayer({ g, m, dispatch }: { g: GameState; m: StateMap; dispatch: Dispatch<Action> }) {
   const ms = useMarkerScale();
   const party = PARTIES[g.partyId];
@@ -341,7 +341,7 @@ function PrototypeLayer({ g, m, dispatch }: { g: GameState; m: StateMap; dispatc
   if (g.raidActive) pinTops.push([raidAt[0], raidAt[1] - 80 * ms]);
   pinTops.push([collectAt[0], collectAt[1] - 10]);
 
-  // PPK fog over the three districts where it is strongest.
+  // PMB fog over the three districts where it is strongest.
   const fog = useMemo(() => m.districts
     .map((d) => ({ d, ppk: districtStats(d.id, Math.round(g.ppk)).ppk }))
     .sort((a, b) => b.ppk - a.ppk).slice(0, 3), [m, g.ppk]);
@@ -390,7 +390,7 @@ function PrototypeLayer({ g, m, dispatch }: { g: GameState; m: StateMap; dispatc
         return <ellipse key={`${bid}${i}`} cx={x} cy={y} rx={7} ry={3.5} className="plot" pointerEvents="none" />;
       }))}
 
-      {/* PPK influence as purple fog */}
+      {/* PMB influence as purple fog */}
       {fog.map(({ d, ppk }) => {
         const [x, y] = S(d.cx, d.cy);
         const underPin = pinTops.some(([px, py]) => Math.abs(x - px) < 90 * ms && Math.abs(y - 30 * ms - py) < 60 * ms);
@@ -399,7 +399,7 @@ function PrototypeLayer({ g, m, dispatch }: { g: GameState; m: StateMap; dispatc
             <ellipse cx={x} cy={y - 6} rx={30 + ppk * 1.6} ry={15 + ppk * 0.8} fill="#7b3fa0" opacity={0.38} filter="url(#dio-blur)" />
             {!underPin && <g transform={`translate(${x} ${y - 30 * ms}) scale(${ms})`} className="ppk-pill">
               <rect x="-36" y="-12" width="72" height="24" rx="12" />
-              <text y="4.5" textAnchor="middle">PPK {ppk}%</text>
+              <text y="4.5" textAnchor="middle">PMB {ppk}%</text>
             </g>}
           </g>
         );
@@ -414,7 +414,7 @@ function PrototypeLayer({ g, m, dispatch }: { g: GameState; m: StateMap; dispatc
           <g transform={`translate(${x} ${y + 26}) scale(${ms})`} className="district-tag" pointerEvents="none">
             <rect x="-74" y="-16" width="148" height="34" rx="10" />
             <text y="-2" textAnchor="middle" className="dt-name">{selected.name}</text>
-            <text y="12" textAnchor="middle">Support {st.support}% · PPK {st.ppk}%</text>
+            <text y="12" textAnchor="middle">Support {st.support}% · PMB {st.ppk}%</text>
           </g>
         );
       })()}
@@ -442,7 +442,7 @@ function PrototypeLayer({ g, m, dispatch }: { g: GameState; m: StateMap; dispatc
       {g.raidActive && (
         <g>
           <ellipse cx={raidAt[0]} cy={raidAt[1] - 4} rx={44} ry={22} fill="#7b3fa0" opacity={0.55} filter="url(#dio-blur)" pointerEvents="none" />
-          <Pin at={raidAt} ms={ms} glyph="megaphone" tone="raid" label="PPK raid in progress" onClick={() => dispatch({ type: 'openEvent', id: 'ppk-fake-news' })} />
+          <Pin at={raidAt} ms={ms} glyph="megaphone" tone="raid" label="PMB raid in progress" onClick={() => dispatch({ type: 'openEvent', id: 'ppk-fake-news' })} />
           <g transform={`translate(${raidAt[0]} ${raidAt[1] - 80 * ms}) scale(${ms})`} className="raid-timer" pointerEvents="none">
             <rect x="-40" y="-12" width="80" height="24" rx="12" />
             <text y="4.5" textAnchor="middle">{formatMonths(g.raidLeft)} left</text>

@@ -308,7 +308,7 @@ describe('save', () => {
     expect(r.state.lang).toBe('en');
     expect(r.state.visionDone).toEqual([]);
     expect(r.state.community).toBe('malay');
-    expect(r.state.partyName).toBe('Parti Jambatan');
+    expect(r.state.partyName).toBe('Parti Sepadu');
     expect(r.state.stateId).toBe('selangor');
     expect(r.state.rivalName).toBe('');
     expect(characters(r.state).rival.name).toBe('Danial');
@@ -373,9 +373,20 @@ describe('story', () => {
     }
   });
 
-  it('a renamed party keeps its new name', () => {
+  it('a renamed party keeps its new name, and multi-word names up to 30 chars survive', () => {
     expect(fresh({ partyName: 'Parti Kita' }).partyName).toBe('Parti Kita');
-    expect(fresh().partyName).toBe('Parti Jambatan');
+    expect(fresh().partyName).toBe('Parti Sepadu');
+    expect(fresh({ partyName: 'Parti Keadilan Rakyat Bersatu' }).partyName).toBe('Parti Keadilan Rakyat Bersatu');
+    expect(fresh({ partyName: '  Parti   Suara   Rakyat  ' }).partyName).toBe('Parti Suara Rakyat');
+    expect(fresh({ partyName: 'P'.repeat(40) }).partyName.length).toBe(30);
+  });
+
+  it('Political Capital and the enemy (PMB) stay out of the Level 1 report', () => {
+    const s = quarters(start(), 3);
+    expect(s.hqLevel).toBe(1);
+    const keys = s.reports.flatMap((r) => r.lines.map((l) => l.key));
+    expect(keys).not.toContain('capital');
+    expect(keys).not.toContain('ppk');
   });
 
   it('the tutorial asks for gotong-royong, then a contractor, then listening', () => {
@@ -522,7 +533,7 @@ describe('story', () => {
     expect(characters(s).rival.name).toBe('Kenny Lim');
     expect(storyText(s, OPENING[1].news!)).toMatch(/^Kenny Lim has joined .* says he will/);
     expect(characters(run(s, { type: 'setRivalName', name: '   ' })).rival.name).toBe('Jun Wei');
-    expect(run(s, { type: 'setRivalName', name: 'x'.repeat(40) }).rivalName.length).toBe(20);
+    expect(run(s, { type: 'setRivalName', name: 'x'.repeat(40) }).rivalName.length).toBe(24);
   });
 
   it('every great-grandfather took part in the Malaysia talks', () => {

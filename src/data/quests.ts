@@ -46,7 +46,7 @@ export const QUESTS: Quest[] = [
 ];
 
 export const HEADLINES = [
-  'PPK rally planned in Ipoh this weekend, police monitoring',
+  'PMB rally planned in Ipoh this weekend, police monitoring',
   'DOSM: national unemployment holds steady',
   'Met Department warns of continuous heavy rain on east coast',
   'Bank Negara keeps OPR unchanged',

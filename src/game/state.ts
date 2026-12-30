@@ -111,8 +111,8 @@ export function retime(clock: GameState['clock'], level: number): GameState['clo
   return { ...clock, tickSeconds, elapsed: (clock.elapsed / clock.tickSeconds) * tickSeconds };
 }
 
-/** Trim and shorten a typed name. React escapes it when shown. */
-export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 20);
+/** Trim and shorten a typed name. React escapes it when shown. Party names can be longer, to fit "Parti X Y". */
+export const cleanName = (name: string, max = 24) => name.replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** A new game: character creation, the opening story, then Level 1 as branch leader in the home town. */
 /** tick fixes the seconds per quarter (tests and ?tick=N); without it the quarter length follows the level. */
@@ -122,7 +122,7 @@ export function newCampaign(c: NewCharacter, tick?: number, seed = 20260101): Ga
     ...common(c.partyId, tick, 1, seed, c.name, c.lang, c.stateId),
     gender: c.gender,
     community: c.community,
-    partyName: cleanName(c.partyName ?? '') || PARTIES[c.partyId].name,
+    partyName: cleanName(c.partyName ?? '', 30) || PARTIES[c.partyId].name,
     ...rival,
     story: newStory('opening'),
     mode: 'campaign',
@@ -249,8 +249,8 @@ function progress(s: GameState, frac: number): GameState {
   if (next.raidActive && next.raidLeft <= 0) {
     const ignore = EVENTS['ppk-fake-news'].choices.at(-1)!;
     next = withToast(
-      { ...applyEffects(next, ignore.effects, 'PPK raid left unanswered'), raidActive: false },
-      'You did not respond to the PPK raid. The rumour spread unchecked.',
+      { ...applyEffects(next, ignore.effects, 'PMB raid left unanswered'), raidActive: false },
+      'You did not respond to the PMB raid. The rumour spread unchecked.',
       'bad',
     );
   }
@@ -418,7 +418,7 @@ function inner(s: GameState, a: Action): GameState {
       return { ...s, lang: a.lang };
     case 'setRivalName':
       // Kept as typed so spaces survive while typing; trimmed by rivalName() and on save load.
-      return { ...s, rivalName: a.name.replace(/\s+/g, ' ').trimStart().slice(0, 20) };
+      return { ...s, rivalName: a.name.replace(/\s+/g, ' ').trimStart().slice(0, 24) };
     case 'storyNext':
       return storyNext(s);
     case 'storySkip':

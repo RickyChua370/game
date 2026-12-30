@@ -49,7 +49,7 @@ export const townAt = (m: StateMap, id: string): Pt => {
   return t ? [t.x, t.y] : [m.width / 2, m.height / 2];
 };
 
-/** Mock support and PPK influence per district, stable for each district name. */
+/** Mock support and PMB influence per district, stable for each district name. */
 export function districtStats(id: string, ppkTotal: number) {
   let h = 7;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 100003;
