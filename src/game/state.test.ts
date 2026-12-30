@@ -3,13 +3,13 @@ import { agencyFor, COMPLAINTS, costOf, isOutside, k, KINDS, L1, METHODS, type C
 import { HOME_STATE_LIST } from '../data/states';
 import type { NewCharacter } from './state';
 import { freeContractors, type Complaint, type GameState } from './core';
-import { levelReady, methodBlocked } from './level1';
+import { complaintTitle, levelReady, methodBlocked } from './level1';
 import { parseSave, serialize, SAVE_VERSION } from './save';
 import { OPENING, SPEECH, TAPE, TUTORIAL } from '../data/story';
 import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
 import { characters, storyText, TAPE_PAGES } from './story';
 import { goalStatus, regionsFair, updateVision } from './vision';
-import { advanceTime, newCampaign, newPrototype, reducer, type Action } from './state';
+import { advanceTime, newCampaign, newPrototype, reducer, retime, type Action } from './state';
 
 const T = 45;
 const CHAR: NewCharacter = { name: '', gender: 'm', community: 'malay', partyId: 'jambatan', stateId: 'selangor', lang: 'en' };
@@ -48,11 +48,46 @@ describe('clock', () => {
   });
 
   it('is deterministic for the same seed', () => {
-    const a = quarters(newCampaign({ ...CHAR, stateId: 'sarawak', partyId: 'pelita' }, T, 99), 0);
+    const sar = { ...CHAR, stateId: 'sarawak', partyId: 'pelita' } as const;
     const b = quarters(start(), 6);
     const c = quarters(start(), 6);
     expect(b.complaints).toEqual(c.complaints);
-    expect(a.seed).toBe(99);
+    expect(newCampaign(sar, T, 99).arrivals).toEqual(newCampaign(sar, T, 99).arrivals);
+    expect(newCampaign(sar, T, 99).seed).not.toBe(newCampaign(sar, T, 100).seed);
+  });
+});
+
+describe('pacing', () => {
+  it('Level 1 quarters last 30 s and later levels 45 s, unless ?tick fixes it', () => {
+    const s = newCampaign(CHAR);
+    expect(s.clock.tickSeconds).toBe(30);
+    expect(s.clock.fixedTick).toBe(false);
+    const half = { ...s, clock: { ...s.clock, elapsed: 15 } };
+    expect(retime(half.clock, 2)).toMatchObject({ tickSeconds: 45, elapsed: 22.5 });
+    expect(newCampaign(CHAR, 4).clock).toMatchObject({ tickSeconds: 4, fixedTick: true });
+    expect(retime(newCampaign(CHAR, 4).clock, 2).tickSeconds).toBe(4);
+    const saved = parseSave(serialize({ ...s, hqLevel: 2 }));
+    expect(saved.status === 'ok' && saved.state.clock.tickSeconds).toBe(45);
+  });
+
+  it('new complaints arrive during the quarter, not all at the report', () => {
+    let s = start();
+    const open = s.complaints.length;
+    expect(s.arrivals.length).toBeGreaterThanOrEqual(1);
+    expect(s.arrivals.every((t) => t >= L1.arriveFrom && t <= L1.arriveTo)).toBe(true);
+    // Just before the last arrival time, the first one is already on the map.
+    s = advanceTime(s, T * s.arrivals[0] + 0.01);
+    expect(s.clock.quarter).toBe(0);
+    expect(s.complaints.length).toBe(open + 1);
+    const arrived = s.complaints[s.complaints.length - 1];
+    expect(arrived.fresh).toBe(true);
+    expect(s.toasts.some((t) => t.text.startsWith('New complaint:'))).toBe(true);
+    // At the report it is listed, and it does not drag Happiness until the next quarter.
+    s = advanceTime(s, T);
+    expect(s.reports[0].notes.some((n) => n.startsWith('New complaint:'))).toBe(true);
+    expect(s.reports[0].lines.flatMap((l) => l.reasons).some((r) => r.text.startsWith(complaintTitle(arrived)))).toBe(false);
+    expect(s.complaints.find((c) => c.id === arrived.id)?.fresh).toBe(false);
+    expect(s.arrivals.length).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -202,7 +237,7 @@ function play(s0: GameState, maxQuarters: number) {
 }
 
 describe('Level 1 balance', () => {
-  it('an active player reaches Level 2 within 7 quarters (about 5 minutes)', () => {
+  it('an active player reaches Level 2 within 7 quarters (about 3.5 minutes at 30 s a quarter)', () => {
     for (const seed of [1, 2, 3, 42, 2026]) {
       const s = play(reducer(newCampaign(CHAR, T, seed), { type: 'startPlaying' }), 12);
       expect(levelReady(s), `seed ${seed}`).toBe(true);

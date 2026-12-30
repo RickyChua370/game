@@ -1,5 +1,5 @@
 import { BUILDINGS } from '../data/buildings';
-import { CLOCK, type Speed } from '../data/clock';
+import { quarterSecondsFor, type Speed } from '../data/clock';
 import { EVENTS, type Effects } from '../data/events';
 import { k, L1, type FixMethod } from '../data/level1';
 import type { MetricId } from '../data/metrics';
@@ -11,7 +11,7 @@ import {
   applyEffects, buildReport, decisionOpen, freeContractors, snapshot, storageCap, withToast,
   type Construction, type GameState, type Overlay, type Panel, type Toast, type Zoom,
 } from './core';
-import { endQuarterL1, fixComplaint, fundraiser, latchGoals, levelReady, progressJobs, startingComplaints } from './level1';
+import { arriveComplaints, endQuarterL1, fixComplaint, fundraiser, latchGoals, levelReady, progressJobs, scheduleArrivals, startingComplaints } from './level1';
 import type { Lang } from '../data/story';
 import type { Community, Gender } from '../data/communities';
 import { nextRandom } from './rng';
@@ -57,7 +57,7 @@ function drawRival(seed: number, partyId: PartyId, stateId: HomeStateId) {
   return { rivalPartyId, stateHolders };
 }
 
-function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', lang: Lang = 'en', stateId: HomeStateId = 'selangor') {
+function common(partyId: PartyId, tick: number | undefined, level: number, seed: number, name = '', lang: Lang = 'en', stateId: HomeStateId = 'selangor') {
   return {
     partyId,
     playerName: cleanName(name),
@@ -72,6 +72,8 @@ function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', 
     coach: null,
     visionStreak: {},
     visionDone: [],
+    arrivals: [],
+    arrivalNotes: [],
     capitalCap: 100,
     selected: stateId,
     zoom: 'state' as Zoom,
@@ -81,7 +83,7 @@ function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', 
     toasts: [],
     hqOpen: false,
     panel: null,
-    clock: { quarter: 0, elapsed: 0, speed: 1 as Speed, paused: true, tickSeconds },
+    clock: { quarter: 0, elapsed: 0, speed: 1 as Speed, paused: true, tickSeconds: tick ?? quarterSecondsFor(level), fixedTick: tick !== undefined },
     seed,
     nextId: 10,
     usedThisQuarter: { gotong: false, fundraiser: false, rep: false },
@@ -99,14 +101,25 @@ function common(partyId: PartyId, tickSeconds: number, seed: number, name = '', 
   };
 }
 
+/** The fixed quarter length from ?tick=N, if any. */
+const fixedTick = (s: GameState) => (s.clock.fixedTick ? s.clock.tickSeconds : undefined);
+
+/** The clock at a new level: the quarter length follows the level, keeping how far into the quarter we are. */
+export function retime(clock: GameState['clock'], level: number): GameState['clock'] {
+  if (clock.fixedTick) return clock;
+  const tickSeconds = quarterSecondsFor(level);
+  return { ...clock, tickSeconds, elapsed: (clock.elapsed / clock.tickSeconds) * tickSeconds };
+}
+
 /** Trim and shorten a typed name. React escapes it when shown. */
 export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 20);
 
 /** A new game: character creation, the opening story, then Level 1 as branch leader in the home town. */
-export function newCampaign(c: NewCharacter, tickSeconds = CLOCK.tickSeconds, seed = 20260101): GameState {
+/** tick fixes the seconds per quarter (tests and ?tick=N); without it the quarter length follows the level. */
+export function newCampaign(c: NewCharacter, tick?: number, seed = 20260101): GameState {
   const rival = drawRival(seed, c.partyId, c.stateId);
   const s: GameState = {
-    ...common(c.partyId, tickSeconds, seed, c.name, c.lang, c.stateId),
+    ...common(c.partyId, tick, 1, seed, c.name, c.lang, c.stateId),
     gender: c.gender,
     community: c.community,
     partyName: cleanName(c.partyName ?? '') || PARTIES[c.partyId].name,
@@ -132,7 +145,8 @@ export function newCampaign(c: NewCharacter, tickSeconds = CLOCK.tickSeconds, se
     quarterStart: {},
     intro: null,
   };
-  return { ...s, quarterStart: snapshot(s) };
+  // The first quarter gets new complaints too, so there is more to do once the tutorial ends.
+  return scheduleArrivals({ ...s, quarterStart: snapshot(s) });
 }
 
 // The old Level 3 screen. Kept playable from the menu until Milestone 3 replaces it.
@@ -144,10 +158,10 @@ const PROTO: Record<PartyId, { treasury: number; rate: number; metrics: Partial<
   benteng: { treasury: 95, rate: 18, ppk: 26, metrics: { happiness: 51 } },
 };
 
-export function newPrototype(partyId: PartyId, tickSeconds = CLOCK.tickSeconds): GameState {
+export function newPrototype(partyId: PartyId, tick?: number): GameState {
   const p = PROTO[partyId];
   const s: GameState = {
-    ...common(partyId, tickSeconds, 7),
+    ...common(partyId, tick, 3, 7),
     mode: 'prototype',
     hqLevel: 3,
     treasury: p.treasury,
@@ -168,7 +182,7 @@ export function newPrototype(partyId: PartyId, tickSeconds = CLOCK.tickSeconds):
     quarterStart: {},
     intro: null,
     story: newStory('done'),
-    clock: { quarter: 0, elapsed: 0, speed: 1, paused: false, tickSeconds },
+    clock: { quarter: 0, elapsed: 0, speed: 1, paused: false, tickSeconds: tick ?? quarterSecondsFor(3), fixedTick: tick !== undefined },
   };
   return { ...s, quarterStart: snapshot(s) };
 }
@@ -224,7 +238,7 @@ const storyHoldsClock = (s: GameState) => s.mode === 'campaign' && s.story.phase
 
 /** Move timers forward by part of a quarter. */
 function progress(s: GameState, frac: number): GameState {
-  if (s.mode === 'campaign') return progressJobs(s, frac);
+  if (s.mode === 'campaign') return progressJobs(arriveComplaints(s), frac);
   let next: GameState = {
     ...s,
     uncollected: Math.min(s.collectCap, s.uncollected + s.collectRate * frac),
@@ -382,7 +396,7 @@ function inner(s: GameState, a: Action): GameState {
       return fundraiser(s);
     case 'levelUp':
       if (!levelReady(s)) return s;
-      return { ...s, hqLevel: 2, levelUpOpen: true, panel: null };
+      return { ...s, hqLevel: 2, levelUpOpen: true, panel: null, clock: retime(s.clock, 2) };
     case 'closeLevelUp':
       return { ...s, levelUpOpen: false };
     case 'dismissReport':
@@ -394,7 +408,7 @@ function inner(s: GameState, a: Action): GameState {
     case 'showPicker':
       return { ...s, intro: 'pick', menuOpen: false, panel: null, hqOpen: false };
     case 'newGame':
-      return newCampaign(a.character, s.clock.tickSeconds, a.seed);
+      return newCampaign(a.character, fixedTick(s), a.seed);
     case 'storyChoose':
       return storyChoose(s, a.index);
     case 'startPlaying':
@@ -414,7 +428,7 @@ function inner(s: GameState, a: Action): GameState {
     case 'dismissCoach':
       return { ...s, coach: null };
     case 'loadPrototype':
-      return newPrototype(a.partyId, s.clock.tickSeconds);
+      return newPrototype(a.partyId, fixedTick(s));
     case 'loadState':
       return a.state;
     case 'escape':

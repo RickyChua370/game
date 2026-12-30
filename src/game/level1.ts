@@ -142,6 +142,47 @@ function pickKind(open: Complaint[], recent: ComplaintKind[], quarter: number, r
   return pool.length ? pool[Math.floor(roll() * pool.length)] : undefined;
 }
 
+/**
+ * Pick when the coming quarter's new complaints arrive: one, sometimes two, at random times
+ * in the quarter. Spreading them out means the player isn't left waiting for the report.
+ */
+export function scheduleArrivals(s: GameState): GameState {
+  let seed = s.seed;
+  const roll = () => { const r = nextRandom(seed); seed = r.seed; return r.value; };
+  const count = roll() < L1.secondSpawnChance ? 2 : 1;
+  const at = Array.from({ length: count }, () => L1.arriveFrom + roll() * (L1.arriveTo - L1.arriveFrom)).sort((x, y) => x - y);
+  return { ...s, seed, arrivals: at };
+}
+
+/** New complaints whose time has come. The town never runs out of problems, but never has more than L1.maxOpen waiting. */
+export function arriveComplaints(s0: GameState): GameState {
+  let s = s0;
+  const now = s.clock.elapsed / s.clock.tickSeconds;
+  while (s.arrivals.length && s.arrivals[0] <= now + 1e-9) {
+    s = { ...s, arrivals: s.arrivals.slice(1) };
+    if (untouched(s).length >= L1.maxOpen) continue;
+    let seed = s.seed;
+    const roll = () => { const r = nextRandom(seed); seed = r.seed; return r.value; };
+    const kind = pickKind(s.complaints, s.recentKinds ?? [], s.clock.quarter, roll);
+    const places = PLACES.filter((p) => !s.complaints.some((c) => c.place === p));
+    const spots = Array.from({ length: SPOT_COUNT }, (_, j) => j).filter((j) => !s.complaints.some((c) => c.spot === j));
+    if (!kind || !places.length || !spots.length) { s = { ...s, seed }; continue; }
+    const c: Complaint = {
+      id: s.nextId, kind, age: 0, escalated: false, job: null, fresh: true,
+      place: places[Math.floor(roll() * places.length)],
+      spot: spots[Math.floor(roll() * spots.length)],
+    };
+    const note = `New complaint: ${complaintTitle(c)}${isOutside(kind) ? '. This one is outside your power: escalate it.' : '.'}`;
+    s = withToast({
+      ...s, seed, nextId: s.nextId + 1,
+      complaints: [...s.complaints, c],
+      recentKinds: [...(s.recentKinds ?? []), kind].slice(-L1.recentMemory),
+      arrivalNotes: [...s.arrivalNotes, note],
+    }, note);
+  }
+  return s;
+}
+
 /** End-of-quarter rules for Level 1. Returns the new state and notes for the report. */
 export function endQuarterL1(s0: GameState): { s: GameState; notes: string[] } {
   let s = s0;
@@ -155,6 +196,7 @@ export function endQuarterL1(s0: GameState): { s: GameState; notes: string[] } {
   // Open complaints age. People notice what is still broken.
   const aged: Complaint[] = [];
   for (const c of s.complaints) {
+    if (c.fresh) { aged.push({ ...c, fresh: false }); continue; }
     if (c.job && !slowChannel(c.job.method)) { aged.push(c); continue; }
     const age = c.age + 1;
     if (c.job) {
@@ -177,38 +219,14 @@ export function endQuarterL1(s0: GameState): { s: GameState; notes: string[] } {
   }
   s = { ...s, complaints: aged };
 
-  // New complaints. The town never runs out of problems.
-  let seed = s.seed;
-  const roll = () => { const r = nextRandom(seed); seed = r.seed; return r.value; };
-  let spawn = untouched(s).length < L1.maxOpen ? 1 : 0;
-  if (spawn && untouched(s).length + 1 < L1.maxOpen && roll() < L1.secondSpawnChance) spawn = 2;
-  const complaints = [...s.complaints];
-  let recent = [...(s.recentKinds ?? [])];
-  let nextId = s.nextId;
-  for (let i = 0; i < spawn; i++) {
-    const kind = pickKind(complaints, recent, s.clock.quarter, roll);
-    const places = PLACES.filter((p) => !complaints.some((c) => c.place === p));
-    const spots = Array.from({ length: SPOT_COUNT }, (_, j) => j).filter((j) => !complaints.some((c) => c.spot === j));
-    if (!kind || !places.length || !spots.length) break;
-    const c: Complaint = {
-      id: nextId++, kind, age: 0, escalated: false, job: null,
-      place: places[Math.floor(roll() * places.length)],
-      spot: spots[Math.floor(roll() * spots.length)],
-    };
-    complaints.push(c);
-    recent = [...recent, kind].slice(-L1.recentMemory);
-    notes.push(`New complaint: ${complaintTitle(c)}${isOutside(kind) ? '. This one is outside your power: escalate it.' : '.'}`);
-  }
-
   const threshold = (LEVEL1_GOALS.required.find((g) => g.check.type === 'hold')!.check as { threshold: number }).threshold;
-  return {
-    s: {
-      ...s, seed, complaints, nextId, recentKinds: recent,
-      happyStreak: s.metrics.happiness >= threshold ? s.happyStreak + 1 : 0,
-      usedThisQuarter: { gotong: false, fundraiser: false, rep: false },
-    },
-    notes,
-  };
+  const next = scheduleArrivals({
+    ...s,
+    arrivalNotes: [],
+    happyStreak: s.metrics.happiness >= threshold ? s.happyStreak + 1 : 0,
+    usedThisQuarter: { gotong: false, fundraiser: false, rep: false },
+  });
+  return { s: next, notes: [...s.arrivalNotes, ...notes] };
 }
 
 const countOf = (s: GameState, stats: Stat[]) => stats.reduce((a, st) => a + (s.stats[st] ?? 0), 0);
