@@ -87,7 +87,7 @@ const choose = (page, n) => page.locator('.story-choices .choice').nth(n).click(
   await shot(page, '07-story-home', 600);
   await next(page);
 
-  // The tape: four paragraphs (Dad coughs on page 2), then the five hopes.
+  // The tape: four paragraphs (Dad coughs on page 2), then the five visions.
   await shot(page, '08-tape-speech', 600);
   await next(page);
   await shot(page, '09-tape-cough', 500);

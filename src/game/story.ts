@@ -17,7 +17,7 @@ export const newStory = (phase: Story['phase']): Story => ({
   phase, page: 0, step: 0, replay: false, seen: [], struggles: 0, lastStruggleQ: -99, low: false, choices: {},
 });
 
-/** Pages of the tape: one per speech paragraph, then the five hopes. */
+/** Pages of the tape: one per speech paragraph, then the five visions. */
 export const TAPE_PAGES = SPEECH.length + 1;
 export const isSpeechPage = (page: number) => page < SPEECH.length;
 

@@ -5,7 +5,7 @@ import type { NewCharacter } from './state';
 import { freeContractors, type Complaint, type GameState } from './core';
 import { levelReady, methodBlocked } from './level1';
 import { parseSave, serialize, SAVE_VERSION } from './save';
-import { OPENING, SPEECH, TUTORIAL } from '../data/story';
+import { OPENING, SPEECH, TAPE, TUTORIAL } from '../data/story';
 import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
 import { characters, storyText, TAPE_PAGES } from './story';
 import { goalStatus, regionsFair, updateVision } from './vision';
@@ -428,6 +428,20 @@ describe('story', () => {
     expect(storyText(s, office.news!)).toMatch(/^Hafiz has joined Parti \w+, and says he will take Klang from you the proper way\.$/);
   });
 
+  it('scene 3 and the tape: Father, the five visions and passing the baton', () => {
+    const s = run(fresh({ name: 'Nurul' }), { type: 'setRivalName', name: 'Hafiz' });
+    const home = OPENING.find((sc) => sc.id === 'home')!;
+    expect(storyText(s, home.say!.text)).toMatch(/^You must have been discouraged by Hafiz's words just now\. Don't be\./);
+    expect(SPEECH.length).toBe(4);
+    expect(SPEECH[2].map((l) => l.goal)).toEqual(['family', 'home', 'future', 'trust', 'union']);
+    expect(storyText(s, SPEECH[2][4].text)).toMatch(/united across all ethnicities and religions/);
+    expect(storyText(s, TAPE.hopes.text)).toMatch(/His five visions are now your goals/);
+    const [baton, start] = TAPE.hopes.say.map((l) => storyText(s, l.text));
+    expect(baton).toMatch(/pass it to you too, Nurul\.$/);
+    expect(start).toMatch(/prove to Hafiz that you can do your job well\.$/);
+    for (const v of VISION_GOALS) expect(SPEECH[2].find((l) => l.goal === v.id)).toBeDefined();
+  });
+
   it('the player names the rival when he first appears', () => {
     let s = fresh({ community: 'chinese' });
     expect(s.rivalName).toBe('');
@@ -446,8 +460,6 @@ describe('story', () => {
       expect(storyText(fresh({ community }), home.historyText!)).toMatch(/talks that formed Malaysia in 1962 and 1963/);
       expect(storyText(fresh({ community }), home.dyk!)).toMatch(/Cobbold Commission/);
     }
-    const union = SPEECH[2].find((l) => l.goal === 'union')!;
-    expect(storyText(fresh(), union.text)).toMatch(/Do not let Sabah and Sarawak/);
   });
 
   it('BM text exists for every opening scene and choice', () => {

@@ -647,6 +647,21 @@
   .story-card.compact .story-art { height: clamp(72px, 14vh, 130px); }
   /* Scenes with choices have long lines: a shorter picture keeps both choices on screen. */
   .story-card.wordy .story-art { height: clamp(110px, 20vh, 180px); }
+  /* The visions page: the quotes were just heard on the tape, so phones show the titles only. */
+  .story-card.compact .story-art { height: 56px; }
+  .story-card.compact .hopes q { display: none; }
+  .story-card.compact .hopes { gap: 4px; }
+  .story-card.compact .hopes li { padding: 5px 10px; }
+  .story-card.compact .story-body { gap: 8px; }
+}
+/* Small phones (iPhone SE size): the long story lines need the room more than the picture. */
+@media (max-width: 700px) and (max-height: 700px) {
+  .story-art, .story-card.wordy .story-art { height: 96px; }
+  .story-card.compact .story-art { height: 44px; }
+  .story-body { gap: 8px; padding-top: 10px; }
+  .story-text, .say q { font-size: 14px; }
+  .speech { font-size: 15px; line-height: 1.5; }
+  .story-choices .choice { font-size: 14px; padding: 9px 12px; }
 }
 @media (max-height: 700px) and (min-width: 701px) {
   .story-art { height: 30vh; }
@@ -654,6 +669,7 @@
   .speech { font-size: 15.5px; }
   .story-card.compact .story-art { height: 64px; }
   .story-card.compact .story-body { gap: 7px; padding-top: 10px; }
+  .story-card.compact .hopes q { display: none; }
   .hopes { gap: 4px; }
   .hopes li { padding: 5px 10px; }
 }

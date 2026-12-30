@@ -17,7 +17,7 @@ It is 2027 and you have just graduated. Your father wants you to lead the party 
 - **New game:** type your name, pick your gender and community, choose your father's party (you can rename it) and your home state. The story can be read in English or Bahasa Malaysia.
 - **Community** changes the great-grandfather's name and how characters look, never the difficulty: Tok Harun (Malay), Soon Huat (Chinese), Siva (Indian), Renggi (Iban) or Jaimin (Kadazan-Dusun). Your father is "Father" in English and "Ayah" in BM.
 - **Opening:** three short scenes. At convocation, Father asks you to lead the branch. At the branch office you meet your rival from the student council election and **name him**. He joins another party. At home, Father brings out the tape. A "Did you know?" covers the Cobbold Commission and 16 September 1963.
-- **The tape:** your great-grandfather's speech. His five hopes become your **Vision 2050** goals.
+- **The tape:** your great-grandfather's speech. His five visions become your **Vision 2050** goals.
 - **Tutorial:** Father walks you through the three starting complaints: clear the drain with a gotong-royong, send a contractor to the pothole, then open Aduan and listen.
 - Every scene can be skipped, and the tape can be replayed from **Wawasan**.
 - During play, Father adds at most two short lines at key moments. When things go badly, he tells a story about a time your great-grandfather failed too.
@@ -27,7 +27,7 @@ It is 2027 and you have just graduated. Your father wants you to lead the party 
 | | |
 |---|---|
 | ![Naming the rival](docs/screenshots/story-rival.png) | ![Home, that night](docs/screenshots/story-home.png) |
-| ![The tape](docs/screenshots/tape-speech.png) | ![Five hopes](docs/screenshots/tape-vision.png) |
+| ![The tape](docs/screenshots/tape-speech.png) | ![Five visions](docs/screenshots/tape-vision.png) |
 | ![Tutorial step 1](docs/screenshots/tutorial-drain.png) | ![Wawasan panel](docs/screenshots/vision.png) |
 | ![Phone: BM story](docs/screenshots/phone-home-bm.png) | ![Phone: BM tutorial](docs/screenshots/phone-tutorial-bm.png) |
 

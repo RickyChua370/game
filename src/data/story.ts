@@ -130,8 +130,8 @@ export const OPENING: Scene[] = [
     say: {
       who: 'dad',
       text: {
-        en: 'My grandfather recorded this the night Malaysia was born.',
-        ms: 'Datuk {dad} rakam ni pada malam Malaysia lahir.',
+        en: 'You must have been discouraged by {rival}\'s words just now. Don\'t be. I want you to listen to this. My grandfather recorded it on the night Malaysia was formed.',
+        ms: 'Kamu mesti rasa tawar hati dengan kata-kata {rival} tadi. Jangan begitu. Ayah mahu kamu dengar ini. Datuk Ayah merakamnya pada malam Malaysia dibentuk.',
       },
     },
     dyk: {
@@ -190,37 +190,88 @@ export type VisionId = 'family' | 'home' | 'future' | 'trust' | 'union';
  * it is fulfilled.
  */
 export const SPEECH: { text: Text; goal?: VisionId }[][] = [
-  [{ text: { en: 'Today we became Malaysia. The drums have stopped, and I am thinking about tomorrow.', ms: 'Hari ini kita menjadi Malaysia. Paluan gendang sudah berhenti, dan saya memikirkan hari esok.' } }],
-  [{ text: { en: 'A nation is not finished when its flag goes up. It is finished slowly, by people who may never be thanked.', ms: 'Sebuah negara tidak siap apabila benderanya dinaikkan. Ia disiapkan perlahan-lahan, oleh orang yang mungkin tidak pernah menerima ucapan terima kasih.' } }],
+  [{
+    text: {
+      en: 'Today, Malaysia was formed, and all our dreams and efforts have been realised. But I am still thinking about our future...',
+      ms: 'Hari ini, Malaysia telah dibentuk, dan segala impian serta usaha kita telah menjadi kenyataan. Namun, saya masih memikirkan masa depan kita...',
+    },
+  }],
+  [{
+    text: {
+      en: 'A nation is formed when its flag goes up, but that does not mean the nation has been built. I foresee that Malaysia will be built slowly, by our generation and the generations beyond us.',
+      ms: 'Sebuah negara terbentuk apabila benderanya dinaikkan, tetapi itu tidak bermakna negara itu sudah terbina. Saya yakin Malaysia akan dibina perlahan-lahan, oleh generasi kita dan generasi-generasi selepas kita.',
+    },
+  }],
   [
-    { goal: 'family', text: { en: 'Build a country with no one too poor, or too old, to matter.', ms: 'Binalah negara yang tiada sesiapa terlalu miskin, atau terlalu tua, untuk dihargai.' } },
-    { goal: 'home', text: { en: 'When the rain comes, let our people sleep.', ms: 'Apabila hujan turun, biarlah rakyat kita tidur lena.' } },
-    { goal: 'future', text: { en: 'Our children should not have to leave to rise.', ms: 'Anak-anak kita tidak perlu merantau untuk berjaya.' } },
-    { goal: 'trust', text: { en: 'No one should have to pay a bribe to be served.', ms: 'Tiada sesiapa patut membayar rasuah untuk mendapat layanan.' } },
-    { goal: 'union', text: { en: 'Do not let Sabah and Sarawak become the far side of us.', ms: 'Jangan biarkan Sabah dan Sarawak menjadi pelengkap di hujung negara.' } },
+    {
+      goal: 'family',
+      text: {
+        en: 'I envision a Malaysia where no one is too poor, too young, or too old to matter.',
+        ms: 'Saya membayangkan sebuah Malaysia di mana tiada sesiapa terlalu miskin, terlalu muda, atau terlalu tua untuk dihargai.',
+      },
+    },
+    {
+      goal: 'home',
+      text: {
+        en: 'And when the rain comes, our people should be safe, and need not worry about floods and disasters.',
+        ms: 'Dan apabila hujan turun, rakyat kita sepatutnya selamat, dan tidak perlu bimbang tentang banjir dan bencana.',
+      },
+    },
+    {
+      goal: 'future',
+      text: {
+        en: 'I envision a Malaysia where our children need not leave their homes in order to rise; a nation where every youth, rural or urban, rich or poor, can succeed.',
+        ms: 'Saya membayangkan sebuah Malaysia di mana anak-anak kita tidak perlu meninggalkan kampung halaman untuk maju; sebuah negara di mana setiap belia, di bandar atau luar bandar, kaya atau miskin, boleh berjaya.',
+      },
+    },
+    {
+      goal: 'trust',
+      text: {
+        en: 'And no one should have to pay a bribe to be served.',
+        ms: 'Dan tiada sesiapa patut membayar rasuah untuk mendapat layanan.',
+      },
+    },
+    {
+      goal: 'union',
+      text: {
+        en: 'But above all, in the multicultural Malaysia that we have formed, I envision a people united across all ethnicities and religions, a people who see no differences among themselves.',
+        ms: 'Namun yang paling utama, dalam Malaysia berbilang budaya yang telah kita bentuk ini, saya membayangkan rakyat yang bersatu merentasi semua kaum dan agama, rakyat yang tidak melihat perbezaan sesama mereka.',
+      },
+    },
   ],
-  [{ text: { en: 'I may not see that morning. You, listening, whoever you are: will you?', ms: 'Saya mungkin tidak sempat melihat pagi itu. Kamu yang sedang mendengar, siapa pun kamu: adakah kamu akan melihatnya?' } }],
+  [{
+    text: {
+      en: 'I may not live long enough to see my vision come to life... But you, whoever is listening to this recording, will you?',
+      ms: 'Saya mungkin tidak sempat melihat wawasan saya menjadi kenyataan... Tetapi kamu, sesiapa pun yang sedang mendengar rakaman ini, adakah kamu akan melihatnya?',
+    },
+  }],
 ];
 
 /** Dad coughs once during the tape. No one mentions it. */
 export const COUGH = { page: 1, text: { en: '(A cough.)', ms: '(Batuk sekali.)' } };
 
-/** The page after the speech: the five hopes. */
+/** The page after the speech: the five visions. */
 export const TAPE = {
   hopes: {
     kicker: { en: 'Vision 2050', ms: 'Wawasan 2050' },
     text: {
-      en: 'He never gave this speech in public. His five hopes are now your goals for 2050. Each line on the tape lights up when you fulfil it.',
-      ms: 'Dia tidak pernah menyampaikan ucapan ini di khalayak ramai. Lima harapannya kini menjadi matlamat kamu untuk 2050. Setiap baris pada pita akan menyala apabila kamu mencapainya.',
+      en: 'He never gave this speech in public. His five visions are now your goals for 2050. Each line on the tape lights up when you fulfil it.',
+      ms: 'Dia tidak pernah menyampaikan ucapan ini di khalayak ramai. Lima wawasannya kini menjadi matlamat kamu untuk 2050. Setiap baris pada pita akan menyala apabila kamu mencapainya.',
     },
     say: [
       {
         who: 'dad' as Speaker,
-        text: { en: 'The seat isn\'t yours. You\'re only looking after it for them.', ms: 'Kerusi tu bukan milik kamu. Kamu cuma jaga untuk mereka.' },
+        text: {
+          en: 'Your great-grandfather passed the baton to your grandfather, and he passed it to me. Sooner or later, I will need to pass it to you too, {name}.',
+          ms: 'Moyang kamu menyerahkan obor ini kepada datuk kamu, dan datuk kamu menyerahkannya kepada Ayah. Lambat-laun, Ayah juga perlu menyerahkannya kepada kamu, {name}.',
+        },
       },
       {
         who: 'dad' as Speaker,
-        text: { en: 'One day I want to see you lead this country. Start with one drain.', ms: 'Satu hari nanti {dad} nak tengok kamu pimpin negara. Mula dengan satu longkang.' },
+        text: {
+          en: 'You are still young, but I hope to see you lead this country one day. But first, start with the blocked drain over there. Keep the neighbourhood happy, and prove to {rival} that you can do your job well.',
+          ms: 'Kamu masih muda, tetapi Ayah berharap dapat melihat kamu memimpin negara ini satu hari nanti. Tapi pertama sekali, mulakan dengan longkang tersumbat di sana. Pastikan kejiranan kamu gembira, dan buktikan kepada {rival} bahawa kamu mampu buat kerja dengan baik.',
+        },
       },
     ],
   },
@@ -268,7 +319,7 @@ export const COACH: Record<Exclude<CoachId, 'struggle'>, { who: Speaker; lines: 
   firstVision: {
     who: 'dad',
     lines: [
-      { en: 'Each hope gets a score out of 100. Hold one at 80 for a year and its line lights up.', ms: 'Setiap harapan ada skor daripada 100. Kekalkan pada 80 selama setahun dan barisnya akan menyala.' },
+      { en: 'Each vision gets a score out of 100. Hold one at 80 for a year and its line lights up.', ms: 'Setiap wawasan ada skor daripada 100. Kekalkan pada 80 selama setahun dan barisnya akan menyala.' },
       { en: 'Most of them can\'t be measured from a branch office. They unlock as you rise.', ms: 'Kebanyakannya tak boleh diukur dari pejabat cawangan. Ia dibuka apabila kamu naik.' },
     ],
   },
