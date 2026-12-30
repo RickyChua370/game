@@ -419,27 +419,48 @@ describe('story', () => {
 
   it('scene 2: the rival accuses you of nepotism and answers each choice differently', () => {
     const office = OPENING[1];
-    const s = run(fresh(), { type: 'setRivalName', name: 'Hafiz' });
+    const s = run(fresh(), { type: 'setRivalName', name: 'Iskandar' });
     expect(storyText(s, office.text)).toMatch(/2026 student council election/);
     expect(storyText(s, office.say!.text)).toMatch(/nepotism/);
     const [unite, dismiss] = office.choices!.options.map((o) => storyText(s, o.reply!));
     expect(unite).toMatch(/fair and square in the future\. Just you wait!$/);
     expect(dismiss).toMatch(/I was right all along!$/);
-    expect(storyText(s, office.news!)).toMatch(/^Hafiz has joined Parti \w+, and says he will take Klang from you the proper way\.$/);
+    expect(storyText(s, office.news!)).toMatch(/^Iskandar has joined Parti \w+, and says he will take Klang from you the proper way\.$/);
   });
 
   it('scene 3 and the tape: Father, the five visions and passing the baton', () => {
-    const s = run(fresh({ name: 'Nurul' }), { type: 'setRivalName', name: 'Hafiz' });
+    const s = run(fresh({ name: 'Nurul' }), { type: 'setRivalName', name: 'Iskandar' });
     const home = OPENING.find((sc) => sc.id === 'home')!;
-    expect(storyText(s, home.say!.text)).toMatch(/^You must have been discouraged by Hafiz's words just now\. Don't be\./);
+    expect(storyText(s, home.say!.text)).toMatch(/^You must have been discouraged by Iskandar's words just now\. Don't be\./);
     expect(SPEECH.length).toBe(4);
     expect(SPEECH[2].map((l) => l.goal)).toEqual(['family', 'home', 'future', 'trust', 'union']);
     expect(storyText(s, SPEECH[2][4].text)).toMatch(/united across all ethnicities and religions/);
     expect(storyText(s, TAPE.hopes.text)).toMatch(/His five visions are now your goals/);
     const [baton, start] = TAPE.hopes.say.map((l) => storyText(s, l.text));
     expect(baton).toMatch(/pass it to you too, Nurul\.$/);
-    expect(start).toMatch(/prove to Hafiz that you can do your job well\.$/);
+    expect(start).toMatch(/prove to Iskandar that you can do your job well\.$/);
     for (const v of VISION_GOALS) expect(SPEECH[2].find((l) => l.goal === v.id)).toBeDefined();
+  });
+
+  it('the tutorial: Father\'s four lines, and goal 5 is One Malaysia, United', () => {
+    const s = fresh();
+    expect(TUTORIAL.map((t) => storyText(s, t.line).split(/[.!]/)[0])).toEqual([
+      'That drain is blocked', 'But some things can\'t be fixed even if the people volunteer, so you have to know who to contact',
+      'The people see and experience these problems first-hand', 'There you go',
+    ]);
+    expect(TUTORIAL[0].line.en).toMatch(/flood the street/);
+    expect(VISION_GOALS.find((v) => v.id === 'union')!.title.en).toBe('One Malaysia, United');
+  });
+
+  it('the rival\'s typed name is used in every later line, not a fixed name', () => {
+    for (const name of ['Iskandar', 'Ah Beng', 'Kumar']) {
+      const s = run(fresh({ community: 'kadazan' }), { type: 'setRivalName', name });
+      const home = OPENING.find((sc) => sc.id === 'home')!;
+      for (const t of [OPENING[1].news!, home.say!.text, TAPE.hopes.say[1].text]) expect(storyText(s, t)).toContain(name);
+      expect(characters(s).rival.name).toBe(name);
+      const saved = parseSave(serialize(s), T);
+      expect(saved.status === 'ok' && characters(saved.state).rival.name).toBe(name);
+    }
   });
 
   it('the player names the rival when he first appears', () => {

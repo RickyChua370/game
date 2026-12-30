@@ -156,25 +156,37 @@ export interface TutorialStep {
 export const TUTORIAL: TutorialStep[] = [
   {
     n: 1,
-    line: { en: 'Water doesn\'t care who your father is.', ms: 'Air tak kisah ayah kamu siapa.' },
+    line: {
+      en: 'That drain is blocked. Clear it with the people\'s help. Doing it alone won\'t get you anywhere, and if you ignore it, the next heavy rain will flood the street and Happiness will drop. You don\'t want that to happen.',
+      ms: 'Longkang itu tersumbat. Bersihkan dengan bantuan penduduk. Buat seorang diri takkan membawa kamu ke mana-mana, dan kalau dibiarkan, hujan lebat nanti akan membanjiri jalan dan penduduk akan kecewa. Kamu tak mahu perkara itu berlaku.',
+    },
     how: { en: 'Tap the blocked drain on the map and choose the gotong-royong.', ms: 'Ketik longkang tersumbat pada peta dan pilih gotong-royong.' },
     target: { complaint: 'drain', method: 'gotong' },
   },
   {
     n: 2,
-    line: { en: 'Know what needs more than your own two hands.', ms: 'Kena tahu bila dua tangan tak cukup.' },
+    line: {
+      en: 'But some things can\'t be fixed even if the people volunteer, so you have to know who to contact.',
+      ms: 'Tapi ada perkara yang tak boleh dibaiki walaupun penduduk sanggup membantu, jadi kamu kena tahu siapa yang patut dihubungi.',
+    },
     how: { en: 'Now the pothole. Residents can\'t fix that safely, so hire a contractor.', ms: 'Sekarang lubang jalan. Penduduk tak boleh baiki dengan selamat, jadi upah kontraktor.' },
     target: { complaint: 'pothole', method: 'contractor' },
   },
   {
     n: 3,
-    line: { en: 'Listen before you talk.', ms: 'Dengar dulu sebelum cakap.' },
+    line: {
+      en: 'The people see and experience these problems first-hand. Learn to hear their voices before you help them.',
+      ms: 'Penduduklah yang melihat dan merasai sendiri masalah ini. Belajarlah mendengar suara mereka sebelum membantu mereka.',
+    },
     how: { en: 'Open Aduan to read what residents have told the branch.', ms: 'Buka Aduan untuk baca apa yang penduduk beritahu cawangan.' },
     target: { dock: 'aduan' },
   },
   {
     n: 3,
-    line: { en: 'Each one is a neighbour, waiting.', ms: 'Setiap satu ialah jiran yang sedang menunggu.' },
+    line: {
+      en: 'There you go! Most problems can be solved in more than one way. It is up to your judgement how best to balance your resources with what the people want.',
+      ms: 'Haa, macam itulah! Kebanyakan masalah boleh diselesaikan dengan lebih daripada satu cara. Terpulang kepada pertimbangan kamu untuk mengimbangi sumber kamu dengan kehendak rakyat.',
+    },
     how: { en: 'Choose how to handle the rubbish. Any way you like.', ms: 'Pilih cara untuk uruskan sampah itu. Ikut kamu.' },
     target: { complaint: 'rubbish' },
   },

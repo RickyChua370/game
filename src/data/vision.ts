@@ -75,7 +75,7 @@ export const VISION_GOALS: VisionGoal[] = [
     ],
   },
   {
-    id: 'union', n: 5, title: { en: 'One Malaysia, equal partners', ms: 'Satu Malaysia, rakan yang setara' },
+    id: 'union', n: 5, title: { en: 'One Malaysia, United', ms: 'Satu Malaysia, bersatu padu' },
     line: { en: 'A people united across all ethnicities and religions.', ms: 'Rakyat yang bersatu merentasi semua kaum dan agama.' },
     measures: [
       { label: 'Social cohesion', unlockLevel: 6, metric: { id: 'cohesion', best: 100, worst: 0 } },
