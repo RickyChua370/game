@@ -3,13 +3,13 @@ import { agencyFor, COMPLAINTS, costOf, isOutside, k, KINDS, L1, METHODS, type C
 import { HOME_STATE_LIST } from '../data/states';
 import type { NewCharacter } from './state';
 import { freeContractors, type Complaint, type GameState } from './core';
-import { levelReady, methodBlocked } from './level1';
+import { complaintTitle, levelReady, methodBlocked } from './level1';
 import { parseSave, serialize, SAVE_VERSION } from './save';
-import { OPENING, SPEECH, TUTORIAL } from '../data/story';
+import { OPENING, RIVAL_LEVEL_UP, SPEECH, STRUGGLES, TAPE, TUTORIAL } from '../data/story';
 import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
 import { characters, storyText, TAPE_PAGES } from './story';
 import { goalStatus, regionsFair, updateVision } from './vision';
-import { advanceTime, newCampaign, newPrototype, reducer, type Action } from './state';
+import { advanceTime, newCampaign, newPrototype, reducer, retime, type Action } from './state';
 
 const T = 45;
 const CHAR: NewCharacter = { name: '', gender: 'm', community: 'malay', partyId: 'jambatan', stateId: 'selangor', lang: 'en' };
@@ -48,11 +48,46 @@ describe('clock', () => {
   });
 
   it('is deterministic for the same seed', () => {
-    const a = quarters(newCampaign({ ...CHAR, stateId: 'sarawak', partyId: 'pelita' }, T, 99), 0);
+    const sar = { ...CHAR, stateId: 'sarawak', partyId: 'pelita' } as const;
     const b = quarters(start(), 6);
     const c = quarters(start(), 6);
     expect(b.complaints).toEqual(c.complaints);
-    expect(a.seed).toBe(99);
+    expect(newCampaign(sar, T, 99).arrivals).toEqual(newCampaign(sar, T, 99).arrivals);
+    expect(newCampaign(sar, T, 99).seed).not.toBe(newCampaign(sar, T, 100).seed);
+  });
+});
+
+describe('pacing', () => {
+  it('Level 1 quarters last 30 s and later levels 45 s, unless ?tick fixes it', () => {
+    const s = newCampaign(CHAR);
+    expect(s.clock.tickSeconds).toBe(30);
+    expect(s.clock.fixedTick).toBe(false);
+    const half = { ...s, clock: { ...s.clock, elapsed: 15 } };
+    expect(retime(half.clock, 2)).toMatchObject({ tickSeconds: 45, elapsed: 22.5 });
+    expect(newCampaign(CHAR, 4).clock).toMatchObject({ tickSeconds: 4, fixedTick: true });
+    expect(retime(newCampaign(CHAR, 4).clock, 2).tickSeconds).toBe(4);
+    const saved = parseSave(serialize({ ...s, hqLevel: 2 }));
+    expect(saved.status === 'ok' && saved.state.clock.tickSeconds).toBe(45);
+  });
+
+  it('new complaints arrive during the quarter, not all at the report', () => {
+    let s = start();
+    const open = s.complaints.length;
+    expect(s.arrivals.length).toBeGreaterThanOrEqual(1);
+    expect(s.arrivals.every((t) => t >= L1.arriveFrom && t <= L1.arriveTo)).toBe(true);
+    // Just before the last arrival time, the first one is already on the map.
+    s = advanceTime(s, T * s.arrivals[0] + 0.01);
+    expect(s.clock.quarter).toBe(0);
+    expect(s.complaints.length).toBe(open + 1);
+    const arrived = s.complaints[s.complaints.length - 1];
+    expect(arrived.fresh).toBe(true);
+    expect(s.toasts.some((t) => t.text.startsWith('New complaint:'))).toBe(true);
+    // At the report it is listed, and it does not drag Happiness until the next quarter.
+    s = advanceTime(s, T);
+    expect(s.reports[0].notes.some((n) => n.startsWith('New complaint:'))).toBe(true);
+    expect(s.reports[0].lines.flatMap((l) => l.reasons).some((r) => r.text.startsWith(complaintTitle(arrived)))).toBe(false);
+    expect(s.complaints.find((c) => c.id === arrived.id)?.fresh).toBe(false);
+    expect(s.arrivals.length).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -202,7 +237,7 @@ function play(s0: GameState, maxQuarters: number) {
 }
 
 describe('Level 1 balance', () => {
-  it('an active player reaches Level 2 within 7 quarters (about 5 minutes)', () => {
+  it('an active player reaches Level 2 within 7 quarters (about 3.5 minutes at 30 s a quarter)', () => {
     for (const seed of [1, 2, 3, 42, 2026]) {
       const s = play(reducer(newCampaign(CHAR, T, seed), { type: 'startPlaying' }), 12);
       expect(levelReady(s), `seed ${seed}`).toBe(true);
@@ -389,7 +424,8 @@ describe('story', () => {
     expect(s.coach).toBeNull();
     const sad = run({ ...s, metrics: { ...s.metrics, happiness: 30 } }, { type: 'toast', text: 'x' });
     expect(sad.coach?.id).toBe('struggle');
-    expect(sad.coach?.lines.length).toBeLessThanOrEqual(2);
+    expect(sad.coach?.lines.length).toBe(3);
+    expect(storyText(sad, sad.coach!.lines[0])).toBe('I see you are struggling to keep the people satisfied. It\'s fine. It\'s not an easy job.');
     const again = run({ ...sad, coach: null }, { type: 'toast', text: 'y' });
     expect(again.coach).toBeNull();
   });
@@ -403,6 +439,78 @@ describe('story', () => {
     expect(characters(fresh({ community: 'chinese' })).gg.name).toBe('Soon Huat');
     expect(characters(fresh({ community: 'indian' })).gg.name).toBe('Siva');
     expect(characters(fresh({ community: 'iban' })).gg.name).toBe('Renggi');
+  });
+
+  it('scene 1: Father congratulates his son or daughter and names the branch town and state', () => {
+    const convo = OPENING[0];
+    const son = fresh({ name: 'Amir', gender: 'm', stateId: 'selangor' });
+    const daughter = fresh({ name: 'Mei Ling', gender: 'f', stateId: 'sarawak' });
+    expect(storyText(son, convo.say!.text)).toMatch(/^Congrats, my son! .* local branch leader in Klang, Selangor\. .*Are you ready for your first job\?$/);
+    expect(storyText(daughter, convo.say!.text)).toMatch(/^Congrats, my daughter! .* in Kuching, Sarawak\./);
+    expect(storyText({ ...daughter, lang: 'ms' }, convo.say!.text)).toMatch(/^Tahniah, anakku! .* di Kuching, Sarawak\./);
+    const [ready, unsure] = convo.choices!.options;
+    expect(storyText(son, ready.reply!)).toBe('Good! That\'s the spirit!');
+    expect(storyText(daughter, unsure.reply!)).toMatch(/^Don't worry, Mei Ling\. /);
+  });
+
+  it('scene 2: the rival accuses you of nepotism and answers each choice differently', () => {
+    const office = OPENING[1];
+    const s = run(fresh(), { type: 'setRivalName', name: 'Iskandar' });
+    expect(storyText(s, office.text)).toMatch(/2026 student council election/);
+    expect(storyText(s, office.say!.text)).toMatch(/nepotism/);
+    const [unite, dismiss] = office.choices!.options.map((o) => storyText(s, o.reply!));
+    expect(unite).toMatch(/fair and square in the future\. Just you wait!$/);
+    expect(dismiss).toMatch(/I was right all along!$/);
+    expect(storyText(s, office.news!)).toMatch(/^Iskandar has joined Parti \w+, and says he will take Klang from you the proper way\.$/);
+  });
+
+  it('scene 3 and the tape: Father, the five visions and passing the baton', () => {
+    const s = run(fresh({ name: 'Nurul' }), { type: 'setRivalName', name: 'Iskandar' });
+    const home = OPENING.find((sc) => sc.id === 'home')!;
+    expect(storyText(s, home.say!.text)).toMatch(/^You must have been discouraged by Iskandar's words just now\. Don't be\./);
+    expect(SPEECH.length).toBe(4);
+    expect(SPEECH[2].map((l) => l.goal)).toEqual(['family', 'home', 'future', 'trust', 'union']);
+    expect(storyText(s, SPEECH[2][4].text)).toMatch(/united across all ethnicities and religions/);
+    expect(storyText(s, TAPE.hopes.text)).toMatch(/His five visions are now your goals/);
+    const [baton, start] = TAPE.hopes.say.map((l) => storyText(s, l.text));
+    expect(baton).toMatch(/pass it to you too, Nurul\.$/);
+    expect(start).toMatch(/prove to Iskandar that you can do your job well\.$/);
+    for (const v of VISION_GOALS) expect(SPEECH[2].find((l) => l.goal === v.id)).toBeDefined();
+  });
+
+  it('the tutorial: Father\'s four lines, and goal 5 is One Malaysia, United', () => {
+    const s = fresh();
+    expect(TUTORIAL.map((t) => storyText(s, t.line).split(/[.!]/)[0])).toEqual([
+      'That drain is blocked', 'But some things can\'t be fixed even if the people volunteer, so you have to know who to contact',
+      'The people see and experience these problems first-hand', 'There you go',
+    ]);
+    expect(TUTORIAL[0].line.en).toMatch(/flood the street/);
+    expect(VISION_GOALS.find((v) => v.id === 'union')!.title.en).toBe('One Malaysia, United');
+  });
+
+  it('the rival\'s typed name is used in every later line, not a fixed name', () => {
+    for (const name of ['Iskandar', 'Ah Beng', 'Kumar']) {
+      const s = run(fresh({ community: 'kadazan' }), { type: 'setRivalName', name });
+      const home = OPENING.find((sc) => sc.id === 'home')!;
+      for (const t of [OPENING[1].news!, home.say!.text, TAPE.hopes.say[1].text]) expect(storyText(s, t)).toContain(name);
+      expect(characters(s).rival.name).toBe(name);
+      const saved = parseSave(serialize(s), T);
+      expect(saved.status === 'ok' && characters(saved.state).rival.name).toBe(name);
+    }
+  });
+
+  it('struggle stories name the great-grandfather, and the election is after 1963', () => {
+    const s = fresh({ community: 'kadazan' });
+    for (const story of STRUGGLES) expect(storyText(s, story[0])).toMatch(/your great-grandfather/i);
+    expect(storyText(s, STRUGGLES[0][0])).toBe('In 1974, your great-grandfather, Jaimin, lost an election by 212 votes.');
+    for (const story of STRUGGLES) for (const line of story) {
+      for (const y of line.en.match(/\b(19\d\d)\b/g) ?? []) expect(Number(y)).toBeGreaterThan(1963);
+    }
+  });
+
+  it('at level-up the rival is still dismissive', () => {
+    const s = run(fresh(), { type: 'setRivalName', name: 'Iskandar' });
+    expect(storyText(s, RIVAL_LEVEL_UP)).toBe('Hmph, I was already an ADUN while you were still cleaning up the drain. You are nowhere near qualified to be an ADUN.');
   });
 
   it('the player names the rival when he first appears', () => {
@@ -423,8 +531,6 @@ describe('story', () => {
       expect(storyText(fresh({ community }), home.historyText!)).toMatch(/talks that formed Malaysia in 1962 and 1963/);
       expect(storyText(fresh({ community }), home.dyk!)).toMatch(/Cobbold Commission/);
     }
-    const union = SPEECH[2].find((l) => l.goal === 'union')!;
-    expect(storyText(fresh(), union.text)).toMatch(/Do not let Sabah and Sarawak/);
   });
 
   it('BM text exists for every opening scene and choice', () => {

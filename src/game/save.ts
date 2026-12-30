@@ -1,5 +1,7 @@
 // Saving to localStorage. Bump SAVE_VERSION whenever GameState changes shape.
+import { quarterSecondsFor } from '../data/clock';
 import type { GameState } from './core';
+import { scheduleArrivals } from './level1';
 import { PARTIES, type PartyId } from '../data/parties';
 import type { HomeStateId } from '../data/states';
 import { newStory } from './story';
@@ -29,7 +31,8 @@ export type LoadResult =
   | { status: 'outdated' };
 
 /** Parse a save. Loaded games start paused, with the current tick length. */
-export function parseSave(json: string | null, tickSeconds: number): LoadResult {
+/** tick fixes the quarter length (?tick=N); without it, the length follows the saved level. */
+export function parseSave(json: string | null, tick?: number): LoadResult {
   if (!json) return { status: 'none' };
   try {
     const data = JSON.parse(json);
@@ -62,16 +65,23 @@ export function parseSave(json: string | null, tickSeconds: number): LoadResult 
       rivalName: typeof st.rivalName === 'string' ? st.rivalName.replace(/\s+/g, ' ').trim().slice(0, 20) : '',
       rivalPartyId: st.rivalPartyId ?? 'tunas',
       stateHolders: st.stateHolders ?? {},
+      // Saves from before complaints arrived mid-quarter: schedule this quarter's arrivals below.
+      arrivals: Array.isArray(st.arrivals) ? st.arrivals : [],
+      arrivalNotes: Array.isArray(st.arrivalNotes) ? st.arrivalNotes : [],
     };
-    return { status: 'ok', state: { ...upgraded, ...TRANSIENT, clock: { ...st.clock, paused: true, tickSeconds } } };
+    const state = upgraded.mode === 'campaign' && !Array.isArray(st.arrivals) ? scheduleArrivals(upgraded) : upgraded;
+    const tickSeconds = tick ?? quarterSecondsFor(state.hqLevel ?? 1);
+    // Keep how far into the quarter the save was, even if the quarter length changed.
+    const elapsed = st.clock.tickSeconds > 0 ? (st.clock.elapsed / st.clock.tickSeconds) * tickSeconds : 0;
+    return { status: 'ok', state: { ...state, ...TRANSIENT, clock: { ...st.clock, elapsed, paused: true, tickSeconds, fixedTick: tick !== undefined } } };
   } catch {
     return { status: 'outdated' };
   }
 }
 
-export function loadGame(tickSeconds: number, store: Store = localStorage): LoadResult {
+export function loadGame(tick?: number, store: Store = localStorage): LoadResult {
   try {
-    return parseSave(store.getItem(SAVE_KEY), tickSeconds);
+    return parseSave(store.getItem(SAVE_KEY), tick);
   } catch {
     return { status: 'none' };
   }

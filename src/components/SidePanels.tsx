@@ -104,7 +104,7 @@ export function GoalsCard({ g, dispatch }: Props) {
 }
 
 const PANEL_TITLE = { aduan: 'Aduan', build: 'Bina', inbox: 'Peti Masuk', vision: 'Wawasan 2050' } as const;
-const PANEL_SUB = { aduan: 'Complaints from residents', build: 'Build projects', inbox: 'Reports and decisions', vision: 'Vision 2050: five hopes for the country' } as const;
+const PANEL_SUB = { aduan: 'Complaints from residents', build: 'Build projects', inbox: 'Reports and decisions', vision: 'Vision 2050: five visions for the country' } as const;
 
 /** The single side menu. Opened from the dock, the numbers, or by clicking a state. */
 export function Drawer({ g, dispatch }: Props) {

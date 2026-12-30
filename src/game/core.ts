@@ -70,7 +70,10 @@ export interface Clock {
   elapsed: number;
   speed: Speed;
   paused: boolean;
+  /** Real seconds per quarter at 1×. Set by level, unless fixedTick. */
   tickSeconds: number;
+  /** True when ?tick=N set the quarter length for testing: levels don't change it. */
+  fixedTick: boolean;
 }
 
 export interface Job {
@@ -90,6 +93,8 @@ export interface Complaint {
   /** The problem got worse once from being left too long (see ComplaintDef.worsens). */
   escalated: boolean;
   job: Job | null;
+  /** Arrived during this quarter: it starts ageing at the next quarter end, not this one. */
+  fresh?: boolean;
 }
 
 /** Numbers that the report explains. */
@@ -144,6 +149,10 @@ export interface GameState {
   panel: Panel | null;
 
   clock: Clock;
+  /** When this quarter's new complaints arrive, as fractions of the quarter (0 to 1), soonest first. */
+  arrivals: number[];
+  /** Complaints that arrived this quarter, for the quarterly report. */
+  arrivalNotes: string[];
   seed: number;
   complaints: Complaint[];
   nextId: number;

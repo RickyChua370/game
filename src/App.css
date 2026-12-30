@@ -519,7 +519,8 @@
   .dock em { top: -6px; right: -4px; }
   .overlay-wrap { left: 6px; right: 6px; bottom: 80px; }
   .overlays { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
-  .toasts { top: 206px; width: calc(100% - 24px); }
+  /* Above the dock, so messages never cover Father's bubble at the top. */
+  .toasts { top: auto; bottom: 92px; width: calc(100% - 24px); flex-direction: column-reverse; }
   .toast { font-size: 12.5px; text-align: center; border-radius: 14px; }
   .party-grid { grid-template-columns: 1fr; }
   .dialog { max-height: 92vh; }
@@ -581,6 +582,10 @@
 .name-field input:focus { outline: none; border-color: #2a7cc0; box-shadow: 0 0 0 3px #2a7cc033; }
 .name-field.missing input { border-color: var(--bad); }
 .name-field small { color: var(--bad); font-size: 12px; }
+/* Scene 2: "His name is [ ]" reads as part of the narration. */
+.name-field.rival-name { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.name-field.rival-name span { font-weight: 400; color: var(--ink); }
+.name-field.rival-name input { flex: 1; min-width: 140px; max-width: 240px; padding: 6px 10px; }
 .pick-label { display: block; margin-bottom: 6px; }
 
 /* ---- Coach: Mak Som and Aina ---- */
@@ -592,6 +597,12 @@
 .coach .skip { border: 0; background: none; padding: 0; margin-top: 6px; font-size: 12px; color: var(--muted); text-decoration: underline; }
 .coach .dr-close { width: 26px; height: 26px; flex: none; }
 .coach.tutorial { box-shadow: 0 0 0 2.5px #c9962b, 0 6px 24px #1c3f4a33; }
+/* Father's tutorial lines are full sentences: a wider box and regular weight keep it short and easy to read. */
+.coach.tutorial { width: 430px; }
+.coach.tutorial .line { font-size: 14.5px; font-weight: 500; line-height: 1.4; }
+.coach.tutorial .how { font-weight: 600; color: var(--ink); }
+/* Short laptops: sit to the right of the goals card instead of on top of it. */
+@media (max-height: 760px) and (min-width: 701px) { .coach.tutorial { left: 276px; } }
 
 /* ---- Tutorial pointers ---- */
 @keyframes tut-pulse { 0%, 100% { box-shadow: 0 0 0 3px #e9a23b, 0 0 0 7px #e9a23b44; } 50% { box-shadow: 0 0 0 3px #e9a23b, 0 0 0 12px #e9a23b00; } }
@@ -639,8 +650,28 @@
   .story-text { font-size: 15px; }
   .speech { font-size: 16px; }
   .coach { left: 8px; right: 8px; width: auto; top: 150px; bottom: auto; }
+  .coach.tutorial { width: auto; padding: 8px 10px; gap: 8px; }
+  .coach.tutorial .line { font-size: 13.5px; line-height: 1.35; }
+  .coach.tutorial .how { font-size: 12.5px; }
   .app.has-panel .coach { display: none; }
   .story-card.compact .story-art { height: clamp(72px, 14vh, 130px); }
+  /* Scenes with choices have long lines: a shorter picture keeps both choices on screen. */
+  .story-card.wordy .story-art { height: clamp(110px, 20vh, 180px); }
+  /* The visions page: the quotes were just heard on the tape, so phones show the titles only. */
+  .story-card.compact .story-art { height: 56px; }
+  .story-card.compact .hopes q { display: none; }
+  .story-card.compact .hopes { gap: 4px; }
+  .story-card.compact .hopes li { padding: 5px 10px; }
+  .story-card.compact .story-body { gap: 8px; }
+}
+/* Small phones (iPhone SE size): the long story lines need the room more than the picture. */
+@media (max-width: 700px) and (max-height: 700px) {
+  .story-art, .story-card.wordy .story-art { height: 96px; }
+  .story-card.compact .story-art { height: 44px; }
+  .story-body { gap: 8px; padding-top: 10px; }
+  .story-text, .say q { font-size: 14px; }
+  .speech { font-size: 15px; line-height: 1.5; }
+  .story-choices .choice { font-size: 14px; padding: 9px 12px; }
 }
 @media (max-height: 700px) and (min-width: 701px) {
   .story-art { height: 30vh; }
@@ -648,6 +679,7 @@
   .speech { font-size: 15.5px; }
   .story-card.compact .story-art { height: 64px; }
   .story-card.compact .story-body { gap: 7px; padding-top: 10px; }
+  .story-card.compact .hopes q { display: none; }
   .hopes { gap: 4px; }
   .hopes li { padding: 5px 10px; }
 }

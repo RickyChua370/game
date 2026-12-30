@@ -38,6 +38,9 @@ export const L1 = {
   /** New complaints avoid the kinds of the last few. */
   recentMemory: 5,
   secondSpawnChance: 0.4,
+  /** New complaints arrive at random times in this part of the quarter, so there is something to do mid-quarter. */
+  arriveFrom: 0.1,
+  arriveTo: 0.8,
 };
 
 interface BaseDef {

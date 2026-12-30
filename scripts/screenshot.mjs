@@ -76,10 +76,10 @@ const choose = (page, n) => page.locator('.story-choices .choice').nth(n).click(
   // Opening: convocation, "Why me?", the rival, the news, home, the tape.
   await shot(page, '03-story-convo', 600);
   await choose(page, 1);
-  await shot(page, '04-story-why-me');
+  await shot(page, '04-story-not-ready');
   await next(page);
   await shot(page, '05-story-rival', 600);
-  await page.locator('.rival-name input').fill('Hafiz');
+  await page.locator('.rival-name input').fill('Iskandar');
   await shot(page, '05b-story-rival-named', 300);
   await choose(page, 0);
   await shot(page, '06-story-news', 500);
@@ -87,7 +87,7 @@ const choose = (page, n) => page.locator('.story-choices .choice').nth(n).click(
   await shot(page, '07-story-home', 600);
   await next(page);
 
-  // The tape: four paragraphs (Dad coughs on page 2), then the five hopes.
+  // The tape: four paragraphs (Dad coughs on page 2), then the five visions.
   await shot(page, '08-tape-speech', 600);
   await next(page);
   await shot(page, '09-tape-cough', 500);

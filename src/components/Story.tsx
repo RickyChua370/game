@@ -51,11 +51,11 @@ function Actions({ g, dispatch, page, pages, next }: Props & { page: number; pag
   );
 }
 
-function Frame({ g, dispatch, art, playing, compact, kicker, children }: Props & { art: Scene['art']; playing?: boolean; compact?: boolean; kicker: Text; children: React.ReactNode }) {
+function Frame({ g, dispatch, art, playing, compact, wordy, kicker, children }: Props & { art: Scene['art']; playing?: boolean; compact?: boolean; wordy?: boolean; kicker: Text; children: React.ReactNode }) {
   const party = PARTIES[g.partyId];
   return (
     <div className="backdrop story" role="dialog" aria-modal aria-label={storyText(g, kicker)}>
-      <div className={`story-card glass ${compact ? 'compact' : ''}`}>
+      <div className={`story-card glass ${compact ? 'compact' : ''} ${wordy ? 'wordy' : ''}`}>
         <div className="story-art">
           <StoryArt art={art} color={party.color} short={party.short} playing={playing}
             player={lookFor(g, 'player')} dad={lookFor(g, 'dad')} rival={lookFor(g, 'rival')} gg={lookFor(g, 'gg')} />
@@ -78,12 +78,12 @@ function OpeningScene({ g, dispatch }: Props) {
   const chosen = g.story.choices[sc.id];
   const reply = sc.choices && chosen !== undefined ? sc.choices.options[chosen].reply : undefined;
   return (
-    <Frame g={g} dispatch={dispatch} art={sc.art} kicker={sc.kicker}>
+    <Frame g={g} dispatch={dispatch} art={sc.art} kicker={sc.kicker} wordy={!!sc.choices}>
       <p className="story-text">{storyText(g, sc.text)}</p>
       {sc.historyText && <p className="story-text">{storyText(g, sc.historyText)}</p>}
       {sc.nameRival && chosen === undefined && (
         <label className="name-field rival-name">
-          <span>{UI_TEXT.rivalName[g.lang]}</span>
+          <span className="story-text">{UI_TEXT.rivalName[g.lang]}</span>
           <input value={g.rivalName} placeholder={defaultRivalName(g)} maxLength={20} autoComplete="off"
             onChange={(e) => dispatch({ type: 'setRivalName', name: e.target.value })} />
         </label>
@@ -182,7 +182,7 @@ export function CoachBubble({ g, dispatch }: Props) {
       <div className="coach-text">
         {/* "Father · Your father" says the same thing twice, so the father shows his name only. */}
         <small>{c.who === 'dad' ? chars.dad.name : `${chars[c.who].name} · ${chars[c.who].role[g.lang]}`}</small>
-        {c.lines.slice(0, 2).map((l, i) => <p key={i} className={i === 0 ? 'line' : 'how'}>{storyText(g, l)}</p>)}
+        {c.lines.slice(0, 3).map((l, i) => <p key={i} className={i === 0 ? 'line' : 'how'}>{storyText(g, l)}</p>)}
       </div>
       <button className="dr-close" onClick={() => dispatch({ type: 'dismissCoach' })} aria-label="Dismiss"><Glyph name="close" size={13} stroke={2.4} /></button>
     </aside>

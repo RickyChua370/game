@@ -1,7 +1,8 @@
 // The opening story, tutorial and the tape. All characters are fictional.
 // Every line has English and Bahasa Malaysia. The BM text still needs a check by a fluent speaker.
 // Placeholders: {name} player, {party} party name, {town} home town, {place} street of the flooded drain,
-// {dad} the father ("Father" in English, "Ayah" in BM), {gg} the great-grandfather, {rival} the rival, {rparty} the rival's party.
+// {dad} the father ("Father" in English, "Ayah" in BM), {gg} the great-grandfather, {rival} the rival, {rparty} the rival's party,
+// {child} "son" or "daughter" (BM: "anakku" for both), {state} the home state.
 
 export type Lang = 'en' | 'ms';
 export type Text = Record<Lang, string>;
@@ -24,7 +25,7 @@ export interface Scene {
   say?: { who: Speaker; text: Text };
   /** An extra line about the great-grandfather. */
   historyText?: Text;
-  /** Ask the player to name the rival in this scene. */
+  /** Ask the player to name the rival in this scene, after the narration: "His name is [ ]". */
   nameRival?: boolean;
   /** The player must pick one before moving on. The choice is remembered. */
   choices?: { who: Speaker; options: StoryChoice[] };
@@ -47,19 +48,22 @@ export const OPENING: Scene[] = [
     say: {
       who: 'dad',
       text: {
-        en: 'Degree done. Now the hard exam begins. The {town} branch needs a leader.',
-        ms: 'Ijazah dah dapat. Sekarang ujian susah bermula. Cawangan {town} perlukan ketua.',
+        en: 'Congrats, my {child}! Now that you\'ve graduated in political science, I think you are ready to start your career in politics. There is a vacancy for a local branch leader in {town}, {state}. I think you are more than suitable to take up this major responsibility. Are you ready for your first job?',
+        ms: 'Tahniah, {child}! Sekarang kamu dah tamat pengajian dalam sains politik, Ayah rasa kamu dah sedia untuk mulakan kerjaya dalam politik. Ada kekosongan jawatan ketua cawangan di {town}, {state}. Ayah rasa kamu lebih daripada layak untuk memikul tanggungjawab besar ini. Kamu dah sedia untuk kerja pertama kamu?',
       },
     },
     choices: {
       who: 'dad',
       options: [
-        { text: { en: 'I\'m ready.', ms: 'Saya sedia.' }, reply: { en: 'Good.', ms: 'Bagus.' } },
         {
-          text: { en: 'Why me?', ms: 'Kenapa saya?' },
+          text: { en: 'What a timing! I\'m more than ready!', ms: 'Tepat pada masanya! Saya lebih daripada sedia!' },
+          reply: { en: 'Good! That\'s the spirit!', ms: 'Bagus! Itulah semangatnya!' },
+        },
+        {
+          text: { en: 'Not really... I don\'t think I have what it takes...', ms: 'Tak juga... Saya rasa saya tak mampu...' },
           reply: {
-            en: 'Because you stay behind to stack the chairs.',
-            ms: 'Sebab kamu yang tinggal lepas majlis untuk susun kerusi.',
+            en: 'Don\'t worry, {name}. I was in your shoes before I was a party leader. We all start somewhere. I\'ll guide you.',
+            ms: 'Jangan risau, {name}. Ayah pun pernah berada di tempat kamu sebelum jadi ketua parti. Semua orang bermula dari bawah. Ayah akan bimbing kamu.',
           },
         },
       ],
@@ -70,14 +74,14 @@ export const OPENING: Scene[] = [
     art: 'office',
     kicker: { en: 'The branch office, {town}', ms: 'Pejabat cawangan, {town}' },
     text: {
-      en: '{rival} is waiting. You two have history: the student council election, back at university.',
-      ms: '{rival} sedang menunggu. Kamu berdua ada sejarah: pilihan raya majlis pelajar di universiti dulu.',
+      en: 'You see someone waiting at the branch office. He looks familiar. You remember him from university: you defeated him in the 2026 student council election by a narrow margin.',
+      ms: 'Kamu nampak seseorang sedang menunggu di pejabat cawangan. Wajahnya seperti pernah dilihat. Kamu teringat dia dari universiti: kamu mengalahkannya dalam pilihan raya majlis pelajar 2026 dengan majoriti tipis.',
     },
     say: {
       who: 'rival',
       text: {
-        en: 'You beat me once with votes. This one your father just gave you.',
-        ms: 'Dulu kamu kalahkan aku dengan undi. Yang ni ayah kamu bagi saja.',
+        en: 'You once beat me fair and square with votes, but now you are relying on your father to get you a position as branch leader? Tch, I didn\'t know you would rely on nepotism. Look at how low you\'ve stooped.',
+        ms: 'Dulu kamu kalahkan aku secara adil dengan undi, tapi sekarang kamu harapkan ayah kamu untuk dapatkan jawatan ketua cawangan? Ceh, aku tak sangka kamu akan bergantung pada nepotisme. Tengoklah betapa rendahnya kamu sekarang.',
       },
     },
     nameRival: true,
@@ -85,12 +89,24 @@ export const OPENING: Scene[] = [
       who: 'rival',
       options: [
         {
-          text: { en: 'Stay. Help me.', ms: 'Tinggal. Tolong saya.' },
-          reply: { en: 'I\'ll take this seat from you the proper way.', ms: 'Aku akan ambil kerusi ni dengan cara yang betul.' },
+          text: {
+            en: 'My father trusts me with the qualities and capabilities I\'ve shown! We don\'t need to be rivals, we can join forces and contribute to the society, together!',
+            ms: 'Ayah saya percayakan saya kerana sifat dan kebolehan yang saya dah tunjukkan! Kita tak perlu jadi lawan, kita boleh bergabung tenaga dan menyumbang kepada masyarakat, bersama-sama!',
+          },
+          reply: {
+            en: 'Tch, it\'s fine, I bet you\'ll be a corrupt leader someday... I\'ll take the seat away from you fair and square in the future. Just you wait!',
+            ms: 'Ceh, tak apalah, aku yakin satu hari nanti kamu akan jadi pemimpin yang korup... Aku akan rampas kerusi tu daripada kamu secara adil nanti. Tunggulah!',
+          },
         },
         {
-          text: { en: 'Then prove me wrong.', ms: 'Kalau begitu, buktikan saya salah.' },
-          reply: { en: 'I\'ll take this seat from you the proper way.', ms: 'Aku akan ambil kerusi ni dengan cara yang betul.' },
+          text: {
+            en: 'You weren\'t qualified enough to begin with. I would still be chosen to be the branch leader even if my father wasn\'t in the party!',
+            ms: 'Kamu memang tak cukup layak dari awal lagi. Saya tetap akan dipilih jadi ketua cawangan walaupun ayah saya bukan ahli parti!',
+          },
+          reply: {
+            en: 'Heh, I bet the people will suffer under your leadership. Just wait, everyone will know I was right all along!',
+            ms: 'Heh, aku yakin rakyat akan menderita di bawah kepimpinan kamu. Tunggulah, semua orang akan tahu aku yang betul selama ini!',
+          },
         },
       ],
     },
@@ -114,8 +130,8 @@ export const OPENING: Scene[] = [
     say: {
       who: 'dad',
       text: {
-        en: 'My grandfather recorded this the night Malaysia was born.',
-        ms: 'Datuk {dad} rakam ni pada malam Malaysia lahir.',
+        en: 'You must have been discouraged by {rival}\'s words just now. Don\'t be. I want you to listen to this. My grandfather recorded it on the night Malaysia was formed.',
+        ms: 'Kamu mesti rasa tawar hati dengan kata-kata {rival} tadi. Jangan begitu. Ayah mahu kamu dengar ini. Datuk Ayah merakamnya pada malam Malaysia dibentuk.',
       },
     },
     dyk: {
@@ -140,25 +156,37 @@ export interface TutorialStep {
 export const TUTORIAL: TutorialStep[] = [
   {
     n: 1,
-    line: { en: 'Water doesn\'t care who your father is.', ms: 'Air tak kisah ayah kamu siapa.' },
+    line: {
+      en: 'That drain is blocked. Clear it with the people\'s help. Doing it alone won\'t get you anywhere, and if you ignore it, the next heavy rain will flood the street and Happiness will drop. You don\'t want that to happen.',
+      ms: 'Longkang itu tersumbat. Bersihkan dengan bantuan penduduk. Buat seorang diri takkan membawa kamu ke mana-mana, dan kalau dibiarkan, hujan lebat nanti akan membanjiri jalan dan penduduk akan kecewa. Kamu tak mahu perkara itu berlaku.',
+    },
     how: { en: 'Tap the blocked drain on the map and choose the gotong-royong.', ms: 'Ketik longkang tersumbat pada peta dan pilih gotong-royong.' },
     target: { complaint: 'drain', method: 'gotong' },
   },
   {
     n: 2,
-    line: { en: 'Know what needs more than your own two hands.', ms: 'Kena tahu bila dua tangan tak cukup.' },
+    line: {
+      en: 'But some things can\'t be fixed even if the people volunteer, so you have to know who to contact.',
+      ms: 'Tapi ada perkara yang tak boleh dibaiki walaupun penduduk sanggup membantu, jadi kamu kena tahu siapa yang patut dihubungi.',
+    },
     how: { en: 'Now the pothole. Residents can\'t fix that safely, so hire a contractor.', ms: 'Sekarang lubang jalan. Penduduk tak boleh baiki dengan selamat, jadi upah kontraktor.' },
     target: { complaint: 'pothole', method: 'contractor' },
   },
   {
     n: 3,
-    line: { en: 'Listen before you talk.', ms: 'Dengar dulu sebelum cakap.' },
+    line: {
+      en: 'The people see and experience these problems first-hand. Learn to hear their voices before you help them.',
+      ms: 'Penduduklah yang melihat dan merasai sendiri masalah ini. Belajarlah mendengar suara mereka sebelum membantu mereka.',
+    },
     how: { en: 'Open Aduan to read what residents have told the branch.', ms: 'Buka Aduan untuk baca apa yang penduduk beritahu cawangan.' },
     target: { dock: 'aduan' },
   },
   {
     n: 3,
-    line: { en: 'Each one is a neighbour, waiting.', ms: 'Setiap satu ialah jiran yang sedang menunggu.' },
+    line: {
+      en: 'There you go! Most problems can be solved in more than one way. It is up to your judgement how best to balance your resources with what the people want.',
+      ms: 'Haa, macam itulah! Kebanyakan masalah boleh diselesaikan dengan lebih daripada satu cara. Terpulang kepada pertimbangan kamu untuk mengimbangi sumber kamu dengan kehendak rakyat.',
+    },
     how: { en: 'Choose how to handle the rubbish. Any way you like.', ms: 'Pilih cara untuk uruskan sampah itu. Ikut kamu.' },
     target: { complaint: 'rubbish' },
   },
@@ -174,37 +202,88 @@ export type VisionId = 'family' | 'home' | 'future' | 'trust' | 'union';
  * it is fulfilled.
  */
 export const SPEECH: { text: Text; goal?: VisionId }[][] = [
-  [{ text: { en: 'Today we became Malaysia. The drums have stopped, and I am thinking about tomorrow.', ms: 'Hari ini kita menjadi Malaysia. Paluan gendang sudah berhenti, dan saya memikirkan hari esok.' } }],
-  [{ text: { en: 'A nation is not finished when its flag goes up. It is finished slowly, by people who may never be thanked.', ms: 'Sebuah negara tidak siap apabila benderanya dinaikkan. Ia disiapkan perlahan-lahan, oleh orang yang mungkin tidak pernah menerima ucapan terima kasih.' } }],
+  [{
+    text: {
+      en: 'Today, Malaysia was formed, and all our dreams and efforts have been realised. But I am still thinking about our future...',
+      ms: 'Hari ini, Malaysia telah dibentuk, dan segala impian serta usaha kita telah menjadi kenyataan. Namun, saya masih memikirkan masa depan kita...',
+    },
+  }],
+  [{
+    text: {
+      en: 'A nation is formed when its flag goes up, but that does not mean the nation has been built. I foresee that Malaysia will be built slowly, by our generation and the generations beyond us.',
+      ms: 'Sebuah negara terbentuk apabila benderanya dinaikkan, tetapi itu tidak bermakna negara itu sudah terbina. Saya yakin Malaysia akan dibina perlahan-lahan, oleh generasi kita dan generasi-generasi selepas kita.',
+    },
+  }],
   [
-    { goal: 'family', text: { en: 'Build a country with no one too poor, or too old, to matter.', ms: 'Binalah negara yang tiada sesiapa terlalu miskin, atau terlalu tua, untuk dihargai.' } },
-    { goal: 'home', text: { en: 'When the rain comes, let our people sleep.', ms: 'Apabila hujan turun, biarlah rakyat kita tidur lena.' } },
-    { goal: 'future', text: { en: 'Our children should not have to leave to rise.', ms: 'Anak-anak kita tidak perlu merantau untuk berjaya.' } },
-    { goal: 'trust', text: { en: 'No one should have to pay a bribe to be served.', ms: 'Tiada sesiapa patut membayar rasuah untuk mendapat layanan.' } },
-    { goal: 'union', text: { en: 'Do not let Sabah and Sarawak become the far side of us.', ms: 'Jangan biarkan Sabah dan Sarawak menjadi pelengkap di hujung negara.' } },
+    {
+      goal: 'family',
+      text: {
+        en: 'I envision a Malaysia where no one is too poor, too young, or too old to matter.',
+        ms: 'Saya membayangkan sebuah Malaysia di mana tiada sesiapa terlalu miskin, terlalu muda, atau terlalu tua untuk dihargai.',
+      },
+    },
+    {
+      goal: 'home',
+      text: {
+        en: 'And when the rain comes, our people should be safe, and need not worry about floods and disasters.',
+        ms: 'Dan apabila hujan turun, rakyat kita sepatutnya selamat, dan tidak perlu bimbang tentang banjir dan bencana.',
+      },
+    },
+    {
+      goal: 'future',
+      text: {
+        en: 'I envision a Malaysia where our children need not leave their homes in order to rise; a nation where every youth, rural or urban, rich or poor, can succeed.',
+        ms: 'Saya membayangkan sebuah Malaysia di mana anak-anak kita tidak perlu meninggalkan kampung halaman untuk maju; sebuah negara di mana setiap belia, di bandar atau luar bandar, kaya atau miskin, boleh berjaya.',
+      },
+    },
+    {
+      goal: 'trust',
+      text: {
+        en: 'And no one should have to pay a bribe to be served.',
+        ms: 'Dan tiada sesiapa patut membayar rasuah untuk mendapat layanan.',
+      },
+    },
+    {
+      goal: 'union',
+      text: {
+        en: 'But above all, in the multicultural Malaysia that we have formed, I envision a people united across all ethnicities and religions, a people who see no differences among themselves.',
+        ms: 'Namun yang paling utama, dalam Malaysia berbilang budaya yang telah kita bentuk ini, saya membayangkan rakyat yang bersatu merentasi semua kaum dan agama, rakyat yang tidak melihat perbezaan sesama mereka.',
+      },
+    },
   ],
-  [{ text: { en: 'I may not see that morning. You, listening, whoever you are: will you?', ms: 'Saya mungkin tidak sempat melihat pagi itu. Kamu yang sedang mendengar, siapa pun kamu: adakah kamu akan melihatnya?' } }],
+  [{
+    text: {
+      en: 'I may not live long enough to see my vision come to life... But you, whoever is listening to this recording, will you?',
+      ms: 'Saya mungkin tidak sempat melihat wawasan saya menjadi kenyataan... Tetapi kamu, sesiapa pun yang sedang mendengar rakaman ini, adakah kamu akan melihatnya?',
+    },
+  }],
 ];
 
 /** Dad coughs once during the tape. No one mentions it. */
 export const COUGH = { page: 1, text: { en: '(A cough.)', ms: '(Batuk sekali.)' } };
 
-/** The page after the speech: the five hopes. */
+/** The page after the speech: the five visions. */
 export const TAPE = {
   hopes: {
     kicker: { en: 'Vision 2050', ms: 'Wawasan 2050' },
     text: {
-      en: 'He never gave this speech in public. His five hopes are now your goals for 2050. Each line on the tape lights up when you fulfil it.',
-      ms: 'Dia tidak pernah menyampaikan ucapan ini di khalayak ramai. Lima harapannya kini menjadi matlamat kamu untuk 2050. Setiap baris pada pita akan menyala apabila kamu mencapainya.',
+      en: 'He never gave this speech in public. His five visions are now your goals for 2050. Each line on the tape lights up when you fulfil it.',
+      ms: 'Dia tidak pernah menyampaikan ucapan ini di khalayak ramai. Lima wawasannya kini menjadi matlamat kamu untuk 2050. Setiap baris pada pita akan menyala apabila kamu mencapainya.',
     },
     say: [
       {
         who: 'dad' as Speaker,
-        text: { en: 'The seat isn\'t yours. You\'re only looking after it for them.', ms: 'Kerusi tu bukan milik kamu. Kamu cuma jaga untuk mereka.' },
+        text: {
+          en: 'Your great-grandfather passed the baton to your grandfather, and he passed it to me. Sooner or later, I will need to pass it to you too, {name}.',
+          ms: 'Moyang kamu menyerahkan obor ini kepada datuk kamu, dan datuk kamu menyerahkannya kepada Ayah. Lambat-laun, Ayah juga perlu menyerahkannya kepada kamu, {name}.',
+        },
       },
       {
         who: 'dad' as Speaker,
-        text: { en: 'One day I want to see you lead this country. Start with one drain.', ms: 'Satu hari nanti {dad} nak tengok kamu pimpin negara. Mula dengan satu longkang.' },
+        text: {
+          en: 'You are still young, but I hope to see you lead this country one day. But first, start with the blocked drain over there. Keep the neighbourhood happy, and prove to {rival} that you can do your job well.',
+          ms: 'Kamu masih muda, tetapi Ayah berharap dapat melihat kamu memimpin negara ini satu hari nanti. Tapi pertama sekali, mulakan dengan longkang tersumbat di sana. Pastikan kejiranan kamu gembira, dan buktikan kepada {rival} bahawa kamu mampu buat kerja dengan baik.',
+        },
       },
     ],
   },
@@ -226,7 +305,7 @@ export const TAPE_FRAGMENTS: { chapter: number; unlockLevel: number; title: Text
 
 export type CoachId = 'start' | 'firstReport' | 'firstOutside' | 'firstWorse' | 'firstVision' | 'struggle' | 'shortcut';
 
-/** Dad's short lines during play: two at most, always skippable. */
+/** Father's short lines during play: two at most (struggle stories have three), always skippable. */
 export const COACH: Record<Exclude<CoachId, 'struggle'>, { who: Speaker; lines: Text[] }> = {
   start: {
     who: 'dad',
@@ -252,7 +331,7 @@ export const COACH: Record<Exclude<CoachId, 'struggle'>, { who: Speaker; lines: 
   firstVision: {
     who: 'dad',
     lines: [
-      { en: 'Each hope gets a score out of 100. Hold one at 80 for a year and its line lights up.', ms: 'Setiap harapan ada skor daripada 100. Kekalkan pada 80 selama setahun dan barisnya akan menyala.' },
+      { en: 'Each vision gets a score out of 100. Hold one at 80 for a year and its line lights up.', ms: 'Setiap wawasan ada skor daripada 100. Kekalkan pada 80 selama setahun dan barisnya akan menyala.' },
       { en: 'Most of them can\'t be measured from a branch office. They unlock as you rise.', ms: 'Kebanyakannya tak boleh diukur dari pejabat cawangan. Ia dibuka apabila kamu naik.' },
     ],
   },
@@ -263,30 +342,39 @@ export const COACH: Record<Exclude<CoachId, 'struggle'>, { who: Speaker; lines: 
   },
 };
 
-/** When things go badly, Dad tells a story of a time the great-grandfather failed too. */
+/** When things go badly, Father first says this, then tells a story of a time the great-grandfather struggled too. */
+export const STRUGGLE_INTRO: Text = {
+  en: 'I see you are struggling to keep the people satisfied. It\'s fine. It\'s not an easy job.',
+  ms: 'Ayah nampak kamu sedang bergelut untuk memuaskan hati rakyat. Tak apa. Ini bukan kerja yang mudah.',
+};
+
+/** The stories, told in turn. Each names the great-grandfather so it is clear who Father means. */
 export const STRUGGLES: Text[][] = [
   [
-    { en: 'In 1959 your great-grandfather lost an election by 212 votes.', ms: 'Tahun 1959, {gg} kalah pilihan raya dengan 212 undi.' },
+    { en: 'In 1974, your great-grandfather, {gg}, lost an election by 212 votes.', ms: 'Pada tahun 1974, moyang kamu, {gg}, kalah pilihan raya dengan 212 undi.' },
     { en: 'The next morning he was back, fixing the village hall roof.', ms: 'Esok paginya dia sudah kembali, membaiki bumbung balai raya.' },
   ],
   [
-    { en: 'In the 1971 floods his own house went under.', ms: 'Semasa banjir 1971, rumahnya sendiri tenggelam.' },
-    { en: 'He spent that week at the relief centre, handing out rice.', ms: 'Minggu itu dia habiskan di pusat pemindahan, mengagihkan beras.' },
+    { en: 'In the 1971 floods, your great-grandfather\'s own house went under.', ms: 'Semasa banjir 1971, rumah moyang kamu sendiri tenggelam.' },
+    { en: 'He still spent that week at the relief centre, handing out rice.', ms: 'Namun dia tetap menghabiskan minggu itu di pusat pemindahan, mengagihkan beras.' },
   ],
   [
-    { en: 'He once wrote forty letters asking for one bridge.', ms: 'Dia pernah tulis empat puluh surat untuk minta sebuah jambatan.' },
+    { en: 'Your great-grandfather once wrote forty letters asking for one bridge.', ms: 'Moyang kamu pernah menulis empat puluh surat untuk meminta sebuah jambatan.' },
     { en: 'It was built in the fourth year. Slow is not the same as never.', ms: 'Jambatan itu siap pada tahun keempat. Lambat tak sama dengan tak jadi.' },
   ],
 ];
 
-/** The rival, grudgingly, when the player becomes the ADUN. */
-export const RIVAL_LEVEL_UP: Text = { en: 'Fine. Maybe it isn\'t only your father.', ms: 'Baiklah. Mungkin bukan sebab ayah kamu saja.' };
+/** The rival, still dismissive, when the player becomes the ADUN. */
+export const RIVAL_LEVEL_UP: Text = {
+  en: 'Hmph, I was already an ADUN while you were still cleaning up the drain. You are nowhere near qualified to be an ADUN.',
+  ms: 'Hmph, aku dah jadi ADUN masa kamu masih sibuk bersihkan longkang. Kamu langsung tak layak jadi ADUN.',
+};
 
 export const UI_TEXT = {
   next: { en: 'Next', ms: 'Seterusnya' },
   skip: { en: 'Skip', ms: 'Langkau' },
   skipTutorial: { en: 'Skip tutorial', ms: 'Langkau tutorial' },
-  rivalName: { en: 'His name', ms: 'Namanya' },
+  rivalName: { en: 'His name is...', ms: 'Namanya ialah...' },
   begin: { en: 'Begin', ms: 'Mula' },
   close: { en: 'Close', ms: 'Tutup' },
   step: { en: 'Step {n} of 3', ms: 'Langkah {n} daripada 3' },
@@ -301,8 +389,9 @@ export const CREDITS = [
 ];
 
 /** Fill in names, family terms, parties and places. */
-export function fillStory(text: string, v: { name: string; party: string; town: string; place: string; dad: string; gg: string; rival: string; rparty: string }) {
+export function fillStory(text: string, v: { name: string; party: string; town: string; place: string; dad: string; gg: string; rival: string; rparty: string; child: string; state: string }) {
   return text
     .replaceAll('{name}', v.name).replaceAll('{party}', v.party).replaceAll('{town}', v.town).replaceAll('{place}', v.place)
-    .replaceAll('{dad}', v.dad).replaceAll('{gg}', v.gg).replaceAll('{rival}', v.rival).replaceAll('{rparty}', v.rparty);
+    .replaceAll('{dad}', v.dad).replaceAll('{gg}', v.gg).replaceAll('{rival}', v.rival).replaceAll('{rparty}', v.rparty)
+    .replaceAll('{child}', v.child).replaceAll('{state}', v.state);
 }

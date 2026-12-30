@@ -104,7 +104,7 @@ function Menu({ g, dispatch, onCredits }: { g: GameState; dispatch: Dispatch<Act
   const [confirm, setConfirm] = useState(false);
   if (!g.menuOpen) return null;
   const back = () => {
-    const r = loadGame(g.clock.tickSeconds);
+    const r = loadGame(g.clock.fixedTick ? g.clock.tickSeconds : undefined);
     if (r.status === 'ok') dispatch({ type: 'loadState', state: r.state });
     else dispatch({ type: 'showPicker' });
   };

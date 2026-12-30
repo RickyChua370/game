@@ -1,13 +1,18 @@
 // The world clock: one tick is one quarter (3 months).
 export const CLOCK = {
-  /** Real seconds per quarter at 1× speed. Add ?tick=N to the URL to change it while testing. */
-  tickSeconds: 45,
+  /**
+   * Real seconds per quarter at 1× speed, by level. Level 1 has only a few complaints a quarter,
+   * so its quarters are shorter. Add ?tick=N to the URL to use N at every level while testing.
+   */
+  quarterSeconds: { level1: 30, later: 45 },
   speeds: [1, 2, 4] as const,
   // The player graduates in 2027 and takes over the branch the same year.
   startYear: 2027,
 };
 
 export type Speed = (typeof CLOCK.speeds)[number];
+
+export const quarterSecondsFor = (level: number) => (level <= 1 ? CLOCK.quarterSeconds.level1 : CLOCK.quarterSeconds.later);
 
 const MONTHS = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'];
 

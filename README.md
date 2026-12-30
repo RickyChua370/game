@@ -17,7 +17,7 @@ It is 2027 and you have just graduated. Your father wants you to lead the party 
 - **New game:** type your name, pick your gender and community, choose your father's party (you can rename it) and your home state. The story can be read in English or Bahasa Malaysia.
 - **Community** changes the great-grandfather's name and how characters look, never the difficulty: Tok Harun (Malay), Soon Huat (Chinese), Siva (Indian), Renggi (Iban) or Jaimin (Kadazan-Dusun). Your father is "Father" in English and "Ayah" in BM.
 - **Opening:** three short scenes. At convocation, Father asks you to lead the branch. At the branch office you meet your rival from the student council election and **name him**. He joins another party. At home, Father brings out the tape. A "Did you know?" covers the Cobbold Commission and 16 September 1963.
-- **The tape:** your great-grandfather's speech. His five hopes become your **Vision 2050** goals.
+- **The tape:** your great-grandfather's speech. His five visions become your **Vision 2050** goals.
 - **Tutorial:** Father walks you through the three starting complaints: clear the drain with a gotong-royong, send a contractor to the pothole, then open Aduan and listen.
 - Every scene can be skipped, and the tape can be replayed from **Wawasan**.
 - During play, Father adds at most two short lines at key moments. When things go badly, he tells a story about a time your great-grandfather failed too.
@@ -27,7 +27,7 @@ It is 2027 and you have just graduated. Your father wants you to lead the party 
 | | |
 |---|---|
 | ![Naming the rival](docs/screenshots/story-rival.png) | ![Home, that night](docs/screenshots/story-home.png) |
-| ![The tape](docs/screenshots/tape-speech.png) | ![Five hopes](docs/screenshots/tape-vision.png) |
+| ![The tape](docs/screenshots/tape-speech.png) | ![Five visions](docs/screenshots/tape-vision.png) |
 | ![Tutorial step 1](docs/screenshots/tutorial-drain.png) | ![Wawasan panel](docs/screenshots/vision.png) |
 | ![Phone: BM story](docs/screenshots/phone-home-bm.png) | ![Phone: BM tutorial](docs/screenshots/phone-tutorial-bm.png) |
 
@@ -35,11 +35,11 @@ It is 2027 and you have just graduated. Your father wants you to lead the party 
 
 After the tutorial you play as the party's branch leader in its home town. Level 1 has three numbers: **Funds**, **Contractors** and **Happiness**.
 
-- **Complaints** appear as pins on the map. There are 10 kinds, and new ones avoid repeating the last few.
+- **Complaints** appear as pins on the map. One or two new ones arrive at random times during each quarter, so there is something to do between reports. There are 10 kinds, and new ones avoid repeating the last few. A complaint starts costing Happiness from the first report after the one it arrived in.
   - **Within your power:** potholes, blocked drains, rubbish, leaning trees, Aedes breeding spots and overgrown lots. Hire a contractor (costs money, fast), report it to the council (free, slow, two at a time) or run a gotong-royong (free, once a quarter, only for jobs residents can do safely).
   - **Outside your power** (dashed pins): water cuts, broken street lights, leaking school roofs and open burning. The game names the body responsible, for example Air Selangor or the Department of Environment, and you escalate: report it (free, slow) or ask your ADUN or MP to push it (faster, one case a quarter).
   - Every complaint has a "Did you know?" with its source. Short of money? Hold a fundraiser.
-- **The clock** runs one quarter (3 months) every 45 seconds. Pause with the button or the spacebar, and switch between 1×, 2× and 4×. It stops for decisions, when the tab is hidden and when the game is closed. There is no catch-up and no game over.
+- **The clock** runs one quarter (3 months) every 30 seconds at Level 1 and every 45 seconds from Level 2. Pause with the button or the spacebar, and switch between 1×, 2× and 4×. It stops for decisions, when the tab is hidden and when the game is closed. There is no catch-up and no game over.
 - **Quarterly reports** explain every change in plain words, for example "Member dues +RM 5k" or "Blocked drain at Taman Bunga Raya: still not fixed −1".
 - **Goals** on the left card: fix 6 complaints, keep Happiness at 60 or more for 4 quarters in a row, and one of Treasurer (RM 25k), Organiser (3 gotong-royong) or Work the system (3 council fixes). Council reports and escalations both count as official channels. Then tap **Level up**. Level 2 is a placeholder until Milestone 2.
 - **Autosave** to this browser every 2 seconds. A saved game resumes paused. Start over from the ☰ menu.

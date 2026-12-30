@@ -7,15 +7,14 @@ import { StateDiorama } from './components/StateDiorama';
 import { Drawer, GoalsCard } from './components/SidePanels';
 import { CoachBubble, StoryOverlay } from './components/Story';
 import { TopBar } from './components/TopBar';
-import { CLOCK } from './data/clock';
 import { STATE_MAPS } from './data/stateMaps';
 import { loadGame, saveGame } from './game/save';
 import { newCampaign, reducer, withToast, type GameState } from './game/state';
 
-/** ?tick=N sets the seconds per quarter, for testing. */
+/** ?tick=N fixes the seconds per quarter at every level, for testing. Otherwise it follows the level. */
 function tickFromUrl() {
   const v = Number(new URLSearchParams(location.search).get('tick'));
-  return v > 0 ? v : CLOCK.tickSeconds;
+  return v > 0 ? v : undefined;
 }
 
 function boot(): GameState {
