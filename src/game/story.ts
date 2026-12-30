@@ -4,7 +4,7 @@ import { isOutside, type ComplaintKind, type FixMethod } from '../data/level1';
 import { PARTIES } from '../data/parties';
 import { HOME_STATES, STATES, type HomeStateId } from '../data/states';
 import {
-  COACH, fillStory, OPENING, SPEECH, STRUGGLES, TUTORIAL, TUTORIAL_WAIT,
+  COACH, fillStory, OPENING, SPEECH, STRUGGLE_INTRO, STRUGGLES, TUTORIAL, TUTORIAL_WAIT,
   type CoachId, type Speaker, type Text, type TutorialStep,
 } from '../data/story';
 import { withToast, type Complaint, type GameState, type Story } from './core';
@@ -175,7 +175,7 @@ function checkCoach(prev: GameState, s: GameState): GameState {
   const streakLost = q > prev.clock.quarter && prev.happyStreak > 0 && st.happyStreak === 0 && !st.goalsDone.includes('happy4');
   const dropped = h < STRUGGLE.below && !st.story.low;
   if (cooled && (streakLost || dropped)) {
-    const lines = STRUGGLES[st.story.struggles % STRUGGLES.length];
+    const lines = [STRUGGLE_INTRO, ...STRUGGLES[st.story.struggles % STRUGGLES.length]];
     const told = coach(st, 'struggle', 'dad', lines);
     return { ...told, story: { ...told.story, struggles: st.story.struggles + 1, lastStruggleQ: q, low: st.story.low || dropped } };
   }

@@ -305,7 +305,7 @@ export const TAPE_FRAGMENTS: { chapter: number; unlockLevel: number; title: Text
 
 export type CoachId = 'start' | 'firstReport' | 'firstOutside' | 'firstWorse' | 'firstVision' | 'struggle' | 'shortcut';
 
-/** Dad's short lines during play: two at most, always skippable. */
+/** Father's short lines during play: two at most (struggle stories have three), always skippable. */
 export const COACH: Record<Exclude<CoachId, 'struggle'>, { who: Speaker; lines: Text[] }> = {
   start: {
     who: 'dad',
@@ -342,24 +342,33 @@ export const COACH: Record<Exclude<CoachId, 'struggle'>, { who: Speaker; lines: 
   },
 };
 
-/** When things go badly, Dad tells a story of a time the great-grandfather failed too. */
+/** When things go badly, Father first says this, then tells a story of a time the great-grandfather struggled too. */
+export const STRUGGLE_INTRO: Text = {
+  en: 'I see you are struggling to keep the people satisfied. It\'s fine. It\'s not an easy job.',
+  ms: 'Ayah nampak kamu sedang bergelut untuk memuaskan hati rakyat. Tak apa. Ini bukan kerja yang mudah.',
+};
+
+/** The stories, told in turn. Each names the great-grandfather so it is clear who Father means. */
 export const STRUGGLES: Text[][] = [
   [
-    { en: 'In 1959 your great-grandfather lost an election by 212 votes.', ms: 'Tahun 1959, {gg} kalah pilihan raya dengan 212 undi.' },
+    { en: 'In 1974, your great-grandfather, {gg}, lost an election by 212 votes.', ms: 'Pada tahun 1974, moyang kamu, {gg}, kalah pilihan raya dengan 212 undi.' },
     { en: 'The next morning he was back, fixing the village hall roof.', ms: 'Esok paginya dia sudah kembali, membaiki bumbung balai raya.' },
   ],
   [
-    { en: 'In the 1971 floods his own house went under.', ms: 'Semasa banjir 1971, rumahnya sendiri tenggelam.' },
-    { en: 'He spent that week at the relief centre, handing out rice.', ms: 'Minggu itu dia habiskan di pusat pemindahan, mengagihkan beras.' },
+    { en: 'In the 1971 floods, your great-grandfather\'s own house went under.', ms: 'Semasa banjir 1971, rumah moyang kamu sendiri tenggelam.' },
+    { en: 'He still spent that week at the relief centre, handing out rice.', ms: 'Namun dia tetap menghabiskan minggu itu di pusat pemindahan, mengagihkan beras.' },
   ],
   [
-    { en: 'He once wrote forty letters asking for one bridge.', ms: 'Dia pernah tulis empat puluh surat untuk minta sebuah jambatan.' },
+    { en: 'Your great-grandfather once wrote forty letters asking for one bridge.', ms: 'Moyang kamu pernah menulis empat puluh surat untuk meminta sebuah jambatan.' },
     { en: 'It was built in the fourth year. Slow is not the same as never.', ms: 'Jambatan itu siap pada tahun keempat. Lambat tak sama dengan tak jadi.' },
   ],
 ];
 
-/** The rival, grudgingly, when the player becomes the ADUN. */
-export const RIVAL_LEVEL_UP: Text = { en: 'Fine. Maybe it isn\'t only your father.', ms: 'Baiklah. Mungkin bukan sebab ayah kamu saja.' };
+/** The rival, still dismissive, when the player becomes the ADUN. */
+export const RIVAL_LEVEL_UP: Text = {
+  en: 'Hmph, I was already an ADUN while you were still cleaning up the drain. You are nowhere near qualified to be an ADUN.',
+  ms: 'Hmph, aku dah jadi ADUN masa kamu masih sibuk bersihkan longkang. Kamu langsung tak layak jadi ADUN.',
+};
 
 export const UI_TEXT = {
   next: { en: 'Next', ms: 'Seterusnya' },

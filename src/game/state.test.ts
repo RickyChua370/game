@@ -5,7 +5,7 @@ import type { NewCharacter } from './state';
 import { freeContractors, type Complaint, type GameState } from './core';
 import { complaintTitle, levelReady, methodBlocked } from './level1';
 import { parseSave, serialize, SAVE_VERSION } from './save';
-import { OPENING, SPEECH, TAPE, TUTORIAL } from '../data/story';
+import { OPENING, RIVAL_LEVEL_UP, SPEECH, STRUGGLES, TAPE, TUTORIAL } from '../data/story';
 import { VISION, VISION_GOALS, type VisionGoal } from '../data/vision';
 import { characters, storyText, TAPE_PAGES } from './story';
 import { goalStatus, regionsFair, updateVision } from './vision';
@@ -424,7 +424,8 @@ describe('story', () => {
     expect(s.coach).toBeNull();
     const sad = run({ ...s, metrics: { ...s.metrics, happiness: 30 } }, { type: 'toast', text: 'x' });
     expect(sad.coach?.id).toBe('struggle');
-    expect(sad.coach?.lines.length).toBeLessThanOrEqual(2);
+    expect(sad.coach?.lines.length).toBe(3);
+    expect(storyText(sad, sad.coach!.lines[0])).toBe('I see you are struggling to keep the people satisfied. It\'s fine. It\'s not an easy job.');
     const again = run({ ...sad, coach: null }, { type: 'toast', text: 'y' });
     expect(again.coach).toBeNull();
   });
@@ -496,6 +497,20 @@ describe('story', () => {
       const saved = parseSave(serialize(s), T);
       expect(saved.status === 'ok' && characters(saved.state).rival.name).toBe(name);
     }
+  });
+
+  it('struggle stories name the great-grandfather, and the election is after 1963', () => {
+    const s = fresh({ community: 'kadazan' });
+    for (const story of STRUGGLES) expect(storyText(s, story[0])).toMatch(/your great-grandfather/i);
+    expect(storyText(s, STRUGGLES[0][0])).toBe('In 1974, your great-grandfather, Jaimin, lost an election by 212 votes.');
+    for (const story of STRUGGLES) for (const line of story) {
+      for (const y of line.en.match(/\b(19\d\d)\b/g) ?? []) expect(Number(y)).toBeGreaterThan(1963);
+    }
+  });
+
+  it('at level-up the rival is still dismissive', () => {
+    const s = run(fresh(), { type: 'setRivalName', name: 'Iskandar' });
+    expect(storyText(s, RIVAL_LEVEL_UP)).toBe('Hmph, I was already an ADUN while you were still cleaning up the drain. You are nowhere near qualified to be an ADUN.');
   });
 
   it('the player names the rival when he first appears', () => {

@@ -182,7 +182,7 @@ export function CoachBubble({ g, dispatch }: Props) {
       <div className="coach-text">
         {/* "Father · Your father" says the same thing twice, so the father shows his name only. */}
         <small>{c.who === 'dad' ? chars.dad.name : `${chars[c.who].name} · ${chars[c.who].role[g.lang]}`}</small>
-        {c.lines.slice(0, 2).map((l, i) => <p key={i} className={i === 0 ? 'line' : 'how'}>{storyText(g, l)}</p>)}
+        {c.lines.slice(0, 3).map((l, i) => <p key={i} className={i === 0 ? 'line' : 'how'}>{storyText(g, l)}</p>)}
       </div>
       <button className="dr-close" onClick={() => dispatch({ type: 'dismissCoach' })} aria-label="Dismiss"><Glyph name="close" size={13} stroke={2.4} /></button>
     </aside>
