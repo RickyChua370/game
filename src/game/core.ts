@@ -240,10 +240,15 @@ export function applyEffects(s: GameState, e: Effects, reason: string): GameStat
 
 const REPORT_KEYS: LedgerKey[] = ['treasury', 'capital', 'happiness', 'corruption', 'ppk', 'unemployment', 'gdpGrowth', 'inflation', 'cohesion', 'debt', 'ringgit'];
 
+/** Political Capital and the enemy (PMB) both arrive at Level 2, so they stay hidden before then. */
+const KEY_UNLOCK: Partial<Record<LedgerKey, number>> = { capital: 2, ppk: 2 };
+const keyShown = (s: GameState, key: LedgerKey) => s.mode === 'prototype' || s.hqLevel >= (KEY_UNLOCK[key] ?? 1);
+
 /** Turn the quarter's log into a report. Reasons always add up to the change shown. */
 export function buildReport(s: GameState, notes: string[]): Report {
   const lines: ReportLine[] = [];
   for (const key of REPORT_KEYS) {
+    if (!keyShown(s, key)) continue;
     const entries = s.ledger.filter((l) => l.key === key);
     const from = s.quarterStart[key] ?? ledgerValue(s, key);
     const to = ledgerValue(s, key);

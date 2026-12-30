@@ -84,7 +84,7 @@ function OpeningScene({ g, dispatch }: Props) {
       {sc.nameRival && chosen === undefined && (
         <label className="name-field rival-name">
           <span className="story-text">{UI_TEXT.rivalName[g.lang]}</span>
-          <input value={g.rivalName} placeholder={defaultRivalName(g)} maxLength={20} autoComplete="off"
+          <input value={g.rivalName} placeholder={defaultRivalName(g)} maxLength={24} autoComplete="off"
             onChange={(e) => dispatch({ type: 'setRivalName', name: e.target.value })} />
         </label>
       )}

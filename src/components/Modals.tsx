@@ -3,7 +3,7 @@ import { EVENTS, type Effects, type EventKind } from '../data/events';
 import { METRICS } from '../data/metrics';
 import { quarterName } from '../data/clock';
 import { COMPLAINTS, costOf, METHODS, methodQuarters, methodsFor, methodText } from '../data/level1';
-import { PARTIES, PARTY_LIST, type PartyId } from '../data/parties';
+import { PARTIES, PARTY_LIST, PPK, type PartyId } from '../data/parties';
 import { COMMUNITIES, COMMUNITY_GROUPS, type Community, type Gender } from '../data/communities';
 import { HQ_LEVELS } from '../data/progression';
 import { HOME_STATE_LIST, HOME_STATES, STATES, type HomeStateId } from '../data/states';
@@ -70,7 +70,7 @@ function EffectChips({ e }: { e: Effects }) {
     const def = METRICS.find((m) => m.id === id)!;
     chips.push({ text: `${def.label} ${sign(d!)}${def.unit === '%' ? ' pts' : ''}`, good: def.higherIsBetter ? d! > 0 : d! < 0 });
   }
-  if (e.ppk) chips.push({ text: `PPK influence ${sign(e.ppk)}%`, good: e.ppk < 0 });
+  if (e.ppk) chips.push({ text: `${PPK.short} influence ${sign(e.ppk)}%`, good: e.ppk < 0 });
   return (
     <div className="chips">
       {chips.map((c) => <span key={c.text} className={c.good ? 'good' : 'bad'}><Glyph name={c.good ? 'arrowUp' : 'arrowDown'} size={10} stroke={2.6} /> {c.text}</span>)}
@@ -305,7 +305,7 @@ export function Intro({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action
                 <div className="wiz-fields">
                   <label className={`name-field ${missing ? 'missing' : ''}`}>
                     <span>Your name</span>
-                    <input ref={input} value={name} maxLength={20} placeholder="Type your name" autoComplete="off"
+                    <input ref={input} value={name} maxLength={24} placeholder="Type your name" autoComplete="off"
                       onChange={(e) => { setName(e.target.value); setMissing(false); }} />
                     {missing && <small role="alert">Type your name first.</small>}
                   </label>

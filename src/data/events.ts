@@ -46,7 +46,7 @@ export const EVENTS: Record<string, GameEvent> = {
         label: 'Wait for federal NADMA funds',
         effects: { capital: -3, metrics: { happiness: -6 }, ppk: 2 },
         outcome:
-          'Federal money came, but four days later. PPK pages blamed "your people" for the delay. Waiting saves state money and costs you trust.',
+          'Federal money came, but four days later. PMB pages blamed "your people" for the delay. Waiting saves state money and costs you trust.',
       },
     ],
     didYouKnow:
@@ -62,7 +62,7 @@ export const EVENTS: Record<string, GameEvent> = {
         label: 'Accept the contribution',
         effects: { treasury: 15, metrics: { corruption: 9, happiness: -2 }, ppk: 3 },
         outcome:
-          'The money is in. So is a whistleblower\'s screenshot. Corruption rises, and PPK now has a story to spread.',
+          'The money is in. So is a whistleblower\'s screenshot. Corruption rises, and PMB now has a story to spread.',
       },
       {
         label: 'Report it to SPRM (MACC)',
@@ -76,9 +76,9 @@ export const EVENTS: Record<string, GameEvent> = {
   },
   'ppk-fake-news': {
     id: 'ppk-fake-news', kind: 'raid',
-    title: 'PPK Raid: Fake News in {town2}',
+    title: 'PMB Raid: Fake News in {town2}',
     body:
-      'PPK is spreading a viral video claiming your government will demolish a place of worship in {town2}. It is false, but it has 400,000 views and is climbing.',
+      'PMB is spreading a viral video claiming your government will demolish a place of worship in {town2}. It is false, but it has 400,000 views and is climbing.',
     choices: [
       {
         label: 'Deploy fact-check unit',

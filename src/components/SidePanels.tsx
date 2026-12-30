@@ -238,7 +238,7 @@ function Build({ g, dispatch }: Props) {
   );
 }
 
-const KEY_LABEL: Partial<Record<LedgerKey, string>> = { treasury: 'Funds', capital: 'Political Capital', ppk: 'PPK influence' };
+const KEY_LABEL: Partial<Record<LedgerKey, string>> = { treasury: 'Funds', capital: 'Political Capital', ppk: 'PMB influence' };
 const keyLabel = (k: LedgerKey) => KEY_LABEL[k] ?? METRICS.find((m) => m.id === k)!.label;
 function formatValue(k: LedgerKey, v: number) {
   if (k === 'treasury') return formatRM(v);
@@ -296,7 +296,7 @@ function Inbox({ g, dispatch }: Props) {
           <div className="inbox-list">
             {g.raidActive && (
               <button className="inbox-item raid" onClick={() => dispatch({ type: 'openEvent', id: 'ppk-fake-news' })}>
-                <b>PPK raid: fake news in {TOWN_NAMES[secondTown(g)]}</b>
+                <b>PMB raid: fake news in {TOWN_NAMES[secondTown(g)]}</b>
                 <small>Enemy raid · respond within {formatMonths(g.raidLeft)}</small>
               </button>
             )}

@@ -17,11 +17,11 @@ export interface Party {
 
 export const PARTIES: Record<PartyId, Party> = {
   jambatan: {
-    id: 'jambatan', name: 'Parti Jambatan', short: 'J', color: '#e2672e', colorDark: '#a03f12',
+    id: 'jambatan', name: 'Parti Sepadu', short: 'S', color: '#e2672e', colorDark: '#a03f12',
     standsFor: 'Unity and fairness between communities and regions',
   },
   tunas: {
-    id: 'tunas', name: 'Parti Tunas', short: 'T', color: '#37a05c', colorDark: '#1f6b3a',
+    id: 'tunas', name: 'Parti Belia', short: 'B', color: '#37a05c', colorDark: '#1f6b3a',
     standsFor: 'Young people, jobs and new industries',
   },
   akar: {
@@ -29,11 +29,11 @@ export const PARTIES: Record<PartyId, Party> = {
     standsFor: 'Villages, farmers and local services',
   },
   pelita: {
-    id: 'pelita', name: 'Parti Pelita', short: 'P', color: '#2f7fc4', colorDark: '#1c5286',
+    id: 'pelita', name: 'Parti Hadapan', short: 'H', color: '#2f7fc4', colorDark: '#1c5286',
     standsFor: 'Education and clean government',
   },
   benteng: {
-    id: 'benteng', name: 'Parti Benteng', short: 'B', color: '#5a6b8c', colorDark: '#39445c',
+    id: 'benteng', name: 'Parti Keamanan', short: 'K', color: '#5a6b8c', colorDark: '#39445c',
     standsFor: 'Stability, security and careful spending',
   },
 };
@@ -42,8 +42,8 @@ export const PARTY_LIST = Object.values(PARTIES);
 
 /** The main enemy. Fully fictional and tied to no community; it stirs every community against the others. */
 export const PPK = {
-  name: 'Parti Perkauman & Keagamaan',
-  short: 'PPK',
+  name: 'Parti Memecah Belah',
+  short: 'PMB',
   color: '#3a1d4a',
   accent: '#ff3d6e',
 };

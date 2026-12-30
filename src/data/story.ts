@@ -385,7 +385,7 @@ export const UI_TEXT = {
 export const CREDITS = [
   'Tok Harun, Soon Huat, Siva, Renggi and Jaimin are fictional great-grandfathers. Their speeches and tapes were written for this game. The fathers, the rivals and every other character are fictional. Names are placeholders until checked with each community.',
   'Real leaders and events appear only as historical background. The game gives them no invented words or actions.',
-  'All parties are fictional. PPK is fully fictional and tied to no community.',
+  'All parties are fictional. PMB is fully fictional and tied to no community.',
 ];
 
 /** Fill in names, family terms, parties and places. */

@@ -58,7 +58,7 @@ export function Dock({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action>
 
 const OVERLAYS: { id: Overlay; label: string }[] = [
   { id: 'normal', label: 'Normal' }, { id: 'support', label: 'Support' },
-  { id: 'ppk', label: 'PPK influence' }, { id: 'flood', label: 'Flood risk' },
+  { id: 'ppk', label: 'PMB influence' }, { id: 'flood', label: 'Flood risk' },
 ];
 
 export function OverlayBar({ g, dispatch }: { g: GameState; dispatch: Dispatch<Action> }) {
@@ -69,7 +69,7 @@ export function OverlayBar({ g, dispatch }: { g: GameState; dispatch: Dispatch<A
       {g.overlay !== 'normal' && (
         <div className="legend glass">
           {g.overlay === 'support' && <><span>Your support by district</span><i style={{ background: `linear-gradient(90deg, ${party.color}22, ${party.color})` }} /><small>Low · High</small></>}
-          {g.overlay === 'ppk' && <><span>PPK influence by district</span><i style={{ background: 'linear-gradient(90deg, #6b2f8f22, #6b2f8f)' }} /><small>Low · High</small></>}
+          {g.overlay === 'ppk' && <><span>PMB influence by district</span><i style={{ background: 'linear-gradient(90deg, #6b2f8f22, #6b2f8f)' }} /><small>Low · High</small></>}
           {g.overlay === 'flood' && <><span>Land less than 10 m above sea level</span><i style={{ background: '#2a7cc0aa' }} /><small>Flood risk</small></>}
         </div>
       )}
@@ -96,8 +96,8 @@ export function Breadcrumb({ g, dispatch }: { g: GameState; dispatch: Dispatch<A
 
 export function Ticker({ g }: { g: GameState }) {
   const [i, setI] = useState(0);
-  // PPK is introduced at Level 2, through a problem; keep it out of the news until then.
-  const lines = g.mode === 'prototype' || g.hqLevel >= 2 ? HEADLINES : HEADLINES.filter((h) => !h.includes('PPK'));
+  // PMB is introduced at Level 2, through a problem; keep it out of the news until then.
+  const lines = g.mode === 'prototype' || g.hqLevel >= 2 ? HEADLINES : HEADLINES.filter((h) => !h.includes('PMB'));
   useEffect(() => {
     const t = setInterval(() => setI((n) => n + 1), 5000);
     return () => clearInterval(t);
