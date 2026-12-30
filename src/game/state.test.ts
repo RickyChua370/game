@@ -417,6 +417,17 @@ describe('story', () => {
     expect(storyText(daughter, unsure.reply!)).toMatch(/^Don't worry, Mei Ling\. /);
   });
 
+  it('scene 2: the rival accuses you of nepotism and answers each choice differently', () => {
+    const office = OPENING[1];
+    const s = run(fresh(), { type: 'setRivalName', name: 'Hafiz' });
+    expect(storyText(s, office.text)).toMatch(/2026 student council election/);
+    expect(storyText(s, office.say!.text)).toMatch(/nepotism/);
+    const [unite, dismiss] = office.choices!.options.map((o) => storyText(s, o.reply!));
+    expect(unite).toMatch(/fair and square in the future\. Just you wait!$/);
+    expect(dismiss).toMatch(/I was right all along!$/);
+    expect(storyText(s, office.news!)).toMatch(/^Hafiz has joined Parti \w+, and says he will take Klang from you the proper way\.$/);
+  });
+
   it('the player names the rival when he first appears', () => {
     let s = fresh({ community: 'chinese' });
     expect(s.rivalName).toBe('');

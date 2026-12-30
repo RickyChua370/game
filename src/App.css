@@ -581,6 +581,10 @@
 .name-field input:focus { outline: none; border-color: #2a7cc0; box-shadow: 0 0 0 3px #2a7cc033; }
 .name-field.missing input { border-color: var(--bad); }
 .name-field small { color: var(--bad); font-size: 12px; }
+/* Scene 2: "His name is [ ]" reads as part of the narration. */
+.name-field.rival-name { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.name-field.rival-name span { font-weight: 400; color: var(--ink); }
+.name-field.rival-name input { flex: 1; min-width: 140px; max-width: 240px; padding: 6px 10px; }
 .pick-label { display: block; margin-bottom: 6px; }
 
 /* ---- Coach: Mak Som and Aina ---- */
@@ -641,6 +645,8 @@
   .coach { left: 8px; right: 8px; width: auto; top: 150px; bottom: auto; }
   .app.has-panel .coach { display: none; }
   .story-card.compact .story-art { height: clamp(72px, 14vh, 130px); }
+  /* Scenes with choices have long lines: a shorter picture keeps both choices on screen. */
+  .story-card.wordy .story-art { height: clamp(110px, 20vh, 180px); }
 }
 @media (max-height: 700px) and (min-width: 701px) {
   .story-art { height: 30vh; }

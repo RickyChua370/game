@@ -25,7 +25,7 @@ export interface Scene {
   say?: { who: Speaker; text: Text };
   /** An extra line about the great-grandfather. */
   historyText?: Text;
-  /** Ask the player to name the rival in this scene. */
+  /** Ask the player to name the rival in this scene, after the narration: "His name is [ ]". */
   nameRival?: boolean;
   /** The player must pick one before moving on. The choice is remembered. */
   choices?: { who: Speaker; options: StoryChoice[] };
@@ -74,14 +74,14 @@ export const OPENING: Scene[] = [
     art: 'office',
     kicker: { en: 'The branch office, {town}', ms: 'Pejabat cawangan, {town}' },
     text: {
-      en: '{rival} is waiting. You two have history: the student council election, back at university.',
-      ms: '{rival} sedang menunggu. Kamu berdua ada sejarah: pilihan raya majlis pelajar di universiti dulu.',
+      en: 'You see someone waiting at the branch office. He looks familiar. You remember him from university: you defeated him in the 2026 student council election by a narrow margin.',
+      ms: 'Kamu nampak seseorang sedang menunggu di pejabat cawangan. Wajahnya seperti pernah dilihat. Kamu teringat dia dari universiti: kamu mengalahkannya dalam pilihan raya majlis pelajar 2026 dengan majoriti tipis.',
     },
     say: {
       who: 'rival',
       text: {
-        en: 'You beat me once with votes. This one your father just gave you.',
-        ms: 'Dulu kamu kalahkan aku dengan undi. Yang ni ayah kamu bagi saja.',
+        en: 'You once beat me fair and square with votes, but now you are relying on your father to get you a position as branch leader? Tch, I didn\'t know you would rely on nepotism. Look at how low you\'ve stooped.',
+        ms: 'Dulu kamu kalahkan aku secara adil dengan undi, tapi sekarang kamu harapkan ayah kamu untuk dapatkan jawatan ketua cawangan? Ceh, aku tak sangka kamu akan bergantung pada nepotisme. Tengoklah betapa rendahnya kamu sekarang.',
       },
     },
     nameRival: true,
@@ -89,12 +89,24 @@ export const OPENING: Scene[] = [
       who: 'rival',
       options: [
         {
-          text: { en: 'Stay. Help me.', ms: 'Tinggal. Tolong saya.' },
-          reply: { en: 'I\'ll take this seat from you the proper way.', ms: 'Aku akan ambil kerusi ni dengan cara yang betul.' },
+          text: {
+            en: 'My father trusts me with the qualities and capabilities I\'ve shown! We don\'t need to be rivals, we can join forces and contribute to the society, together!',
+            ms: 'Ayah saya percayakan saya kerana sifat dan kebolehan yang saya dah tunjukkan! Kita tak perlu jadi lawan, kita boleh bergabung tenaga dan menyumbang kepada masyarakat, bersama-sama!',
+          },
+          reply: {
+            en: 'Tch, it\'s fine, I bet you\'ll be a corrupt leader someday... I\'ll take the seat away from you fair and square in the future. Just you wait!',
+            ms: 'Ceh, tak apalah, aku yakin satu hari nanti kamu akan jadi pemimpin yang korup... Aku akan rampas kerusi tu daripada kamu secara adil nanti. Tunggulah!',
+          },
         },
         {
-          text: { en: 'Then prove me wrong.', ms: 'Kalau begitu, buktikan saya salah.' },
-          reply: { en: 'I\'ll take this seat from you the proper way.', ms: 'Aku akan ambil kerusi ni dengan cara yang betul.' },
+          text: {
+            en: 'You weren\'t qualified enough to begin with. I would still be chosen to be the branch leader even if my father wasn\'t in the party!',
+            ms: 'Kamu memang tak cukup layak dari awal lagi. Saya tetap akan dipilih jadi ketua cawangan walaupun ayah saya bukan ahli parti!',
+          },
+          reply: {
+            en: 'Heh, I bet the people will suffer under your leadership. Just wait, everyone will know I was right all along!',
+            ms: 'Heh, aku yakin rakyat akan menderita di bawah kepimpinan kamu. Tunggulah, semua orang akan tahu aku yang betul selama ini!',
+          },
         },
       ],
     },
@@ -290,7 +302,7 @@ export const UI_TEXT = {
   next: { en: 'Next', ms: 'Seterusnya' },
   skip: { en: 'Skip', ms: 'Langkau' },
   skipTutorial: { en: 'Skip tutorial', ms: 'Langkau tutorial' },
-  rivalName: { en: 'His name', ms: 'Namanya' },
+  rivalName: { en: 'His name is...', ms: 'Namanya ialah...' },
   begin: { en: 'Begin', ms: 'Mula' },
   close: { en: 'Close', ms: 'Tutup' },
   step: { en: 'Step {n} of 3', ms: 'Langkah {n} daripada 3' },
