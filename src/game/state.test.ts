@@ -405,6 +405,18 @@ describe('story', () => {
     expect(characters(fresh({ community: 'iban' })).gg.name).toBe('Renggi');
   });
 
+  it('scene 1: Father congratulates his son or daughter and names the branch town and state', () => {
+    const convo = OPENING[0];
+    const son = fresh({ name: 'Amir', gender: 'm', stateId: 'selangor' });
+    const daughter = fresh({ name: 'Mei Ling', gender: 'f', stateId: 'sarawak' });
+    expect(storyText(son, convo.say!.text)).toMatch(/^Congrats, my son! .* local branch leader in Klang, Selangor\. .*Are you ready for your first job\?$/);
+    expect(storyText(daughter, convo.say!.text)).toMatch(/^Congrats, my daughter! .* in Kuching, Sarawak\./);
+    expect(storyText({ ...daughter, lang: 'ms' }, convo.say!.text)).toMatch(/^Tahniah, anakku! .* di Kuching, Sarawak\./);
+    const [ready, unsure] = convo.choices!.options;
+    expect(storyText(son, ready.reply!)).toBe('Good! That\'s the spirit!');
+    expect(storyText(daughter, unsure.reply!)).toMatch(/^Don't worry, Mei Ling\. /);
+  });
+
   it('the player names the rival when he first appears', () => {
     let s = fresh({ community: 'chinese' });
     expect(s.rivalName).toBe('');

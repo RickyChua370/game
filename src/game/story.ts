@@ -2,7 +2,7 @@
 import { COMMUNITIES } from '../data/communities';
 import { isOutside, type ComplaintKind, type FixMethod } from '../data/level1';
 import { PARTIES } from '../data/parties';
-import { HOME_STATES, type HomeStateId } from '../data/states';
+import { HOME_STATES, STATES, type HomeStateId } from '../data/states';
 import {
   COACH, fillStory, OPENING, SPEECH, STRUGGLES, TUTORIAL, TUTORIAL_WAIT,
   type CoachId, type Speaker, type Text, type TutorialStep,
@@ -42,7 +42,10 @@ export function characters(s: GameState): Record<Speaker | 'gg', { name: string;
 
 export const homeTownName = (s: GameState) => TOWN_NAMES[HOME_STATES[s.stateId as HomeStateId].homeTown];
 
-/** Replace {name}, {party}, {town}, {place}, {dad}, {gg}, {rival} and {rparty} for this game. */
+/** What Father calls the player. BM "anakku" (my child) is natural for a son or a daughter. */
+const CHILD: Record<'m' | 'f', Text> = { m: { en: 'son', ms: 'anakku' }, f: { en: 'daughter', ms: 'anakku' } };
+
+/** Replace {name}, {party}, {town}, {place}, {dad}, {gg}, {rival}, {rparty}, {child} and {state} for this game. */
 export function storyText(s: GameState, t: Text): string {
   const c = COMMUNITIES[s.community];
   const drain = s.complaints.find((x) => x.kind === 'drain');
@@ -55,6 +58,8 @@ export function storyText(s: GameState, t: Text): string {
     gg: c.gg,
     rival: rivalName(s),
     rparty: PARTIES[s.rivalPartyId].name,
+    child: CHILD[s.gender][s.lang],
+    state: STATES[s.stateId].name,
   });
 }
 

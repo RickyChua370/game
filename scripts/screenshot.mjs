@@ -76,7 +76,7 @@ const choose = (page, n) => page.locator('.story-choices .choice').nth(n).click(
   // Opening: convocation, "Why me?", the rival, the news, home, the tape.
   await shot(page, '03-story-convo', 600);
   await choose(page, 1);
-  await shot(page, '04-story-why-me');
+  await shot(page, '04-story-not-ready');
   await next(page);
   await shot(page, '05-story-rival', 600);
   await page.locator('.rival-name input').fill('Hafiz');

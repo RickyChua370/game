@@ -1,7 +1,8 @@
 // The opening story, tutorial and the tape. All characters are fictional.
 // Every line has English and Bahasa Malaysia. The BM text still needs a check by a fluent speaker.
 // Placeholders: {name} player, {party} party name, {town} home town, {place} street of the flooded drain,
-// {dad} the father ("Father" in English, "Ayah" in BM), {gg} the great-grandfather, {rival} the rival, {rparty} the rival's party.
+// {dad} the father ("Father" in English, "Ayah" in BM), {gg} the great-grandfather, {rival} the rival, {rparty} the rival's party,
+// {child} "son" or "daughter" (BM: "anakku" for both), {state} the home state.
 
 export type Lang = 'en' | 'ms';
 export type Text = Record<Lang, string>;
@@ -47,19 +48,22 @@ export const OPENING: Scene[] = [
     say: {
       who: 'dad',
       text: {
-        en: 'Degree done. Now the hard exam begins. The {town} branch needs a leader.',
-        ms: 'Ijazah dah dapat. Sekarang ujian susah bermula. Cawangan {town} perlukan ketua.',
+        en: 'Congrats, my {child}! Now that you\'ve graduated in political science, I think you are ready to start your career in politics. There is a vacancy for a local branch leader in {town}, {state}. I think you are more than suitable to take up this major responsibility. Are you ready for your first job?',
+        ms: 'Tahniah, {child}! Sekarang kamu dah tamat pengajian dalam sains politik, Ayah rasa kamu dah sedia untuk mulakan kerjaya dalam politik. Ada kekosongan jawatan ketua cawangan di {town}, {state}. Ayah rasa kamu lebih daripada layak untuk memikul tanggungjawab besar ini. Kamu dah sedia untuk kerja pertama kamu?',
       },
     },
     choices: {
       who: 'dad',
       options: [
-        { text: { en: 'I\'m ready.', ms: 'Saya sedia.' }, reply: { en: 'Good.', ms: 'Bagus.' } },
         {
-          text: { en: 'Why me?', ms: 'Kenapa saya?' },
+          text: { en: 'What a timing! I\'m more than ready!', ms: 'Tepat pada masanya! Saya lebih daripada sedia!' },
+          reply: { en: 'Good! That\'s the spirit!', ms: 'Bagus! Itulah semangatnya!' },
+        },
+        {
+          text: { en: 'Not really... I don\'t think I have what it takes...', ms: 'Tak juga... Saya rasa saya tak mampu...' },
           reply: {
-            en: 'Because you stay behind to stack the chairs.',
-            ms: 'Sebab kamu yang tinggal lepas majlis untuk susun kerusi.',
+            en: 'Don\'t worry, {name}. I was in your shoes before I was a party leader. We all start somewhere. I\'ll guide you.',
+            ms: 'Jangan risau, {name}. Ayah pun pernah berada di tempat kamu sebelum jadi ketua parti. Semua orang bermula dari bawah. Ayah akan bimbing kamu.',
           },
         },
       ],
@@ -301,8 +305,9 @@ export const CREDITS = [
 ];
 
 /** Fill in names, family terms, parties and places. */
-export function fillStory(text: string, v: { name: string; party: string; town: string; place: string; dad: string; gg: string; rival: string; rparty: string }) {
+export function fillStory(text: string, v: { name: string; party: string; town: string; place: string; dad: string; gg: string; rival: string; rparty: string; child: string; state: string }) {
   return text
     .replaceAll('{name}', v.name).replaceAll('{party}', v.party).replaceAll('{town}', v.town).replaceAll('{place}', v.place)
-    .replaceAll('{dad}', v.dad).replaceAll('{gg}', v.gg).replaceAll('{rival}', v.rival).replaceAll('{rparty}', v.rparty);
+    .replaceAll('{dad}', v.dad).replaceAll('{gg}', v.gg).replaceAll('{rival}', v.rival).replaceAll('{rparty}', v.rparty)
+    .replaceAll('{child}', v.child).replaceAll('{state}', v.state);
 }
